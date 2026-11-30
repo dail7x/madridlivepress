@@ -4,16 +4,18 @@ import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
 import ExtraPressKitCards from '@/components/press-kits/ExtraPressKitCards.astro';
 import CollaborationsSection from '@/components/press-kits/CollaborationsSection.astro';
+import { getPageBySlug } from '@/lib/directus';
 
 export const prerender = false;
 
 const pressUser = Astro.locals.pressUser;
 const isAuthed = !!pressUser;
+const page = await getPageBySlug('/press-kits');
 ---
 
 <Layout
-  title="Campaigns & Press Kits | Noche Madrid Press"
-  description="Campaigns, projects, corporate identity and official high-resolution photography, 4K b-roll footage, statistical dossiers and vector brand assets for newsrooms."
+  title={page?.seo_title_en || 'Campaigns & Press Kits | Noche Madrid Press'}
+  description={page?.seo_description_en || 'Campaigns, projects, corporate identity and official high-resolution photography, 4K b-roll footage, statistical dossiers and vector brand assets for newsrooms.'}
   lang="en"
 >
   <div class="w-full bg-paper">
@@ -22,6 +24,8 @@ const isAuthed = !!pressUser;
       subtitle="Campaigns, projects, corporate identity, official media assets, 4K b-roll footage, and high-resolution photography ready for editorial use."
       badge={isAuthed ? '● ACCREDITED PRESS' : 'PRESS ASSETS'}
       updatedTime="HIGH RESOLUTION · BILINGUAL"
+      page={page}
+      lang="en"
     />
 
     <!-- Status Bar for Press Access -->

@@ -4,16 +4,18 @@ import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
 import ExtraPressKitCards from '@/components/press-kits/ExtraPressKitCards.astro';
 import CollaborationsSection from '@/components/press-kits/CollaborationsSection.astro';
+import { getPageBySlug } from '@/lib/directus';
 
 export const prerender = false;
 
 const pressUser = Astro.locals.pressUser;
 const isAuthed = !!pressUser;
+const page = await getPageBySlug('/press-kits');
 ---
 
 <Layout
-  title="Campañas y Press Kits Oficiales | Noche Madrid Press"
-  description="Campañas, proyectos, imagen corporativa, materiales multimedia oficiales de alta resolución, B-roll en 4K y dossiers técnicos para redacciones."
+  title={page?.seo_title || 'Campañas y Press Kits Oficiales | Noche Madrid Press'}
+  description={page?.seo_description || 'Campañas, proyectos, imagen corporativa, materiales multimedia oficiales de alta resolución, B-roll en 4K y dossiers técnicos para redacciones.'}
   lang="es"
 >
   <div class="w-full bg-paper">
@@ -23,6 +25,8 @@ const isAuthed = !!pressUser;
       subtitle="Campañas, proyectos, imagen corporativa, materiales oficiales, B-roll en 4K y fotografía de alta resolución para uso editorial."
       badge={isAuthed ? '● PRENSA ACREDITADA' : '5 PRESS KITS DISPONIBLES'}
       updatedTime="ALTA RESOLUCIÓN · BILINGÜE"
+      page={page}
+      lang="es"
     />
 
     <!-- Status Bar for Press Access -->

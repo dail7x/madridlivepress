@@ -1,25 +1,43 @@
 ---
 import { ESTUDIOS_INTRO, ESTUDIOS_PDF } from '@/data/estudios';
+import type { Pagina } from '@/lib/directus';
+import { directusPageAttr } from '@/lib/visualEditing';
 
 interface Props {
   lang?: 'es' | 'en';
   isAuthed?: boolean;
+  page?: Pagina | null;
 }
 
-const { lang = 'es', isAuthed = false } = Astro.props;
+const { lang = 'es', isAuthed = false, page = null } = Astro.props;
 const isEn = lang === 'en';
 const intro = isEn ? ESTUDIOS_INTRO.en : ESTUDIOS_INTRO.es;
+const cmsKicker = (isEn ? page?.kicker_en : page?.kicker)?.trim();
+const cmsContenido = (isEn ? page?.contenido_en : page?.contenido)?.trim();
 ---
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
     <div class="lg:col-span-8 space-y-4 font-sans text-sm sm:text-base text-zinc-700 leading-relaxed">
-      <p class="font-display text-2xl sm:text-3xl font-bold text-zinc-950 leading-tight">
-        {intro.kicker}
+      <p
+        class="font-display text-2xl sm:text-3xl font-bold text-zinc-950 leading-tight"
+        data-directus={directusPageAttr(page, isEn ? 'kicker_en' : 'kicker')}
+      >
+        {cmsKicker || intro.kicker}
       </p>
-      {intro.paragraphs.map((paragraph) => (
-        <p>{paragraph}</p>
-      ))}
+      {cmsContenido ? (
+        <div
+          class="space-y-4 [&>p]:leading-relaxed"
+          data-directus={directusPageAttr(page, isEn ? 'contenido_en' : 'contenido')}
+          set:html={cmsContenido}
+        />
+      ) : (
+        <div class="space-y-4" data-directus={directusPageAttr(page, isEn ? 'contenido_en' : 'contenido')}>
+          {intro.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+      )}
     </div>
     <aside class="lg:col-span-4 border border-zinc-200 bg-canvas p-5 font-mono text-xs text-zinc-600 space-y-2">
       <div class="font-bold text-zinc-950 uppercase tracking-widest">

@@ -3,15 +3,17 @@ import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import EstudiosCatalog from '@/components/estudios/EstudiosCatalog.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
+import { getPageBySlug } from '@/lib/directus';
 
 export const prerender = false;
 
 const isAuthed = !!Astro.locals.pressUser;
+const page = await getPageBySlug('/estudios');
 ---
 
 <Layout
-  title="Estudios e informes | Noche Madrid Press"
-  description="Estudios, informes y balances del ocio nocturno publicados por Noche Madrid, con acceso a sus documentos PDF oficiales."
+  title={page?.seo_title || 'Estudios e informes | Noche Madrid Press'}
+  description={page?.seo_description || 'Estudios, informes y balances del ocio nocturno publicados por Noche Madrid, con acceso a sus documentos PDF oficiales.'}
   lang="es"
   alternateUrlEs="/estudios"
   alternateUrlEn="/en/studies"
@@ -22,8 +24,10 @@ const isAuthed = !!Astro.locals.pressUser;
       subtitle="Estudios, informes y balances del ocio nocturno y los espectáculos publicados por Noche Madrid en formato PDF."
       badge="FUENTE OFICIAL"
       updatedTime="NOCHEMADRID.ORG"
+      page={page}
+      lang="es"
     />
-    <EstudiosCatalog lang="es" isAuthed={isAuthed} />
+    <EstudiosCatalog lang="es" isAuthed={isAuthed} page={page} />
   </div>
   <PressPassModal lang="es" />
 </Layout>

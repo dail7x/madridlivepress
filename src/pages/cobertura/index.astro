@@ -3,15 +3,17 @@ import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import BlockPressMentions from '@/components/blocks/BlockPressMentions.astro';
 import { COBERTURA_TOTAL, mediosCobertura } from '@/data/cobertura';
+import { getPageBySlug } from '@/lib/directus';
 
 export const prerender = false;
 
 const medios = mediosCobertura();
+const page = await getPageBySlug('/cobertura');
 ---
 
 <Layout
-  title="Cobertura en Medios y Clipping | Noche Madrid Press"
-  description="Piezas de prensa de 2026 que citan a Noche Madrid: medio, titular, fecha y enlace a la nota de origen."
+  title={page?.seo_title || 'Cobertura en Medios y Clipping | Noche Madrid Press'}
+  description={page?.seo_description || 'Piezas de prensa de 2026 que citan a Noche Madrid: medio, titular, fecha y enlace a la nota de origen.'}
   lang="es"
 >
   <div class="w-full bg-paper pb-16">
@@ -20,6 +22,8 @@ const medios = mediosCobertura();
       subtitle="Piezas de prensa de 2026 que citan a Noche Madrid, ordenadas de la más reciente a la más antigua."
       badge="CLIPPING 2026"
       updatedTime={`${COBERTURA_TOTAL} PIEZAS`}
+      page={page}
+      lang="es"
     />
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
