@@ -63,6 +63,8 @@ interface TextLine {
   plainText: string;
 }
 
+type BlockAlignment = 'left' | 'center' | 'justify';
+
 interface TextBlock {
   x: number;
   yTop: number;
@@ -70,7 +72,7 @@ interface TextBlock {
   maxWidth: number;
   fontSize: number;
   lineHeight: number;
-  centered: boolean;
+  alignment: BlockAlignment;
   markupText: string;
   plainText: string;
   lines: TextLine[];
@@ -219,15 +221,53 @@ function runsToMarkup(runs: StyledRun[]): string {
 
   return merged
     .map((r) => {
-      let t = r.text;
-      if (r.bold && r.italic) t = `<b><i>${t}</i></b>`;
-      else if (r.bold) t = `<b>${t}</b>`;
-      else if (r.italic) t = `<i>${t}</i>`;
-      return t;
+      const leadSpace = /^\s/.test(r.text) ? ' ' : '';
+      const trailSpace = /\s$/.test(r.text) ? ' ' : '';
+      let core = r.text.trim();
+      if (!core) return r.text;
+      if (r.bold && r.italic) core = `<b><i>${core}</i></b>`;
+      else if (r.bold) core = `<b>${core}</b>`;
+      else if (r.italic) core = `<i>${core}</i>`;
+      return `${leadSpace}${core}${trailSpace}`;
     })
     .join('')
+    .replace(/\s+([,.;:!?])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function detectBlockAlignment(block: TextBlock, pageWidth: number): BlockAlignment {
+  const firstPlain = block.lines[0]?.plainText || '';
+  if (/^[•●\-–*]\s+/.test(firstPlain)) return 'left';
+
+  // Estimate left margin from lines; centered lines have midpoints near pageWidth/2
+  const allCentered = block.lines.every(
+    (l) => Math.abs(l.x + l.width / 2 - pageWidth / 2) <= 22 && l.width < pageWidth * 0.85
+  );
+  if (allCentered) {
+    if (block.lines.length > 1) {
+      // Multi-line centered blocks have varying x when line widths differ, or large left/right margin
+      const avgX = block.lines.reduce((s, l) => s + l.x, 0) / block.lines.length;
+      if (avgX > 72 || block.lines.some((l) => Math.abs(l.x - avgX) > 4)) {
+        return 'center';
+      }
+    } else if (block.lines[0].x > 85) {
+      return 'center';
+    }
+  }
+
+  // Justified: >= 2 lines, and non-last lines reach close to the block's right edge
+  if (block.lines.length >= 2) {
+    const rightEdge = Math.max(...block.lines.map((l) => l.x + l.width));
+    const nonLast = block.lines.slice(0, -1);
+    const alignedRight = nonLast.every((l) => Math.abs(l.x + l.width - rightEdge) <= 14);
+    const alignedLeft = nonLast.every((l) => Math.abs(l.x - block.x) <= 8);
+    if (alignedRight && alignedLeft && block.maxWidth > pageWidth * 0.35) {
+      return 'justify';
+    }
+  }
+
+  return 'left';
 }
 
 function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[] {
@@ -239,19 +279,22 @@ function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[]
     if (current) {
       current.markupText = runsToMarkup(currentRuns);
       current.plainText = current.lines.map((l) => l.plainText).join(' ').replace(/\s+/g, ' ').trim();
+      current.alignment = detectBlockAlignment(current, pageWidth);
     }
   };
 
   for (const line of lines) {
     const isBullet = /^[•●\-–*]\s+/.test(line.plainText);
-    const isCentered = Math.abs(line.x + line.width / 2 - pageWidth / 2) < 35 && line.width < pageWidth * 0.78;
+    const lineCentered = Math.abs(line.x + line.width / 2 - pageWidth / 2) <= 22 && line.width < pageWidth * 0.82;
 
     if (current) {
       const prevLine = current.lines[current.lines.length - 1];
       const yGap = prevLine.y - line.y;
       const sameFont = Math.abs(current.fontSize - line.fontSize) <= 1.5;
       const reasonableGap = yGap > 0 && yGap <= current.fontSize * 1.95;
-      const sameColumn = Math.abs(current.x - line.x) <= 22 || (current.centered && isCentered);
+      const prevCentered =
+        Math.abs(prevLine.x + prevLine.width / 2 - pageWidth / 2) <= 22 && prevLine.width < pageWidth * 0.82;
+      const sameColumn = Math.abs(current.x - line.x) <= 22 || (prevCentered && lineCentered);
 
       if (!isBullet && sameFont && reasonableGap && sameColumn) {
         current.lines.push(line);
@@ -276,7 +319,7 @@ function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[]
       maxWidth: line.width,
       fontSize: line.fontSize,
       lineHeight: line.fontSize * 1.32,
-      centered: isCentered,
+      alignment: 'left',
       markupText: '',
       plainText: '',
       lines: [line],
@@ -308,17 +351,18 @@ async function translateBlocksBatch(texts: string[]): Promise<string[]> {
     throw new Error('CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_AI_TOKEN not configured');
   }
 
-  const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.1-8b-instruct`;
+  const cfUrlPrimary = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast`;
+  const cfUrlFallback = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.1-8b-instruct`;
   const systemPrompt = `You are a professional bilingual press translator for Noche Madrid Press.
 Translate each Spanish text string in the input JSON array into natural, accurate English.
 Rules:
 - Return ONLY a valid JSON array of strings with the EXACT SAME number of elements (${texts.length}) and in the exact same order.
 - CRITICAL: Preserve all inline <b>...</b> and <i>...</i> tags around the corresponding translated words, names, dates, laws, acronyms, titles, and emphasized phrases!
 - Preserve bullet symbols (● / •), proper nouns, organization names (Noche Madrid, ASFYDIS, ECO, IFEMA, etc.), dates, and numbers accurately.
-- Keep translations concise so they fit the same PDF layout space.
+- Keep translations concise so they fit the same PDF layout space, with proper spacing between words.
 - Output raw JSON array only, no markdown fences or commentary.`;
 
-  const cfRes = await fetch(cfUrl, {
+  let cfRes = await fetch(cfUrlPrimary, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${CF_AI_TOKEN}`,
@@ -333,6 +377,24 @@ Rules:
       temperature: 0.1,
     }),
   });
+  if (!cfRes.ok) {
+    cfRes = await fetch(cfUrlFallback, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${CF_AI_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: JSON.stringify(texts) },
+        ],
+        max_tokens: 3800,
+        temperature: 0.1,
+      }),
+    });
+  }
+  const cfUrl = cfUrlFallback;
 
   if (!cfRes.ok) {
     const errText = await cfRes.text();
@@ -520,7 +582,10 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
       const styledWords = parseMarkupToWords(translatedMarkup);
       if (styledWords.length === 0) continue;
 
-      const availableWidth = Math.max(block.maxWidth + 6, Math.min(pageWidth - block.x - 40, block.maxWidth * 1.12));
+      const availableWidth =
+        block.alignment === 'justify'
+          ? block.maxWidth
+          : Math.max(block.maxWidth + 6, Math.min(pageWidth - block.x - 40, block.maxWidth * 1.12));
       const availableHeight = Math.max(block.fontSize * 1.3, block.yTop - block.yBottom + block.fontSize * 1.4);
 
       let fontSize = block.fontSize;
@@ -538,13 +603,26 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
       for (let li = 0; li < wrappedLines.length; li++) {
         const lineWords = wrappedLines[li];
         const drawY = block.yTop - li * lineHeight;
+        const isLastLine = li === wrappedLines.length - 1;
 
-        const totalLineWidth = lineWords.reduce((acc, w, idx) => {
-          const fw = pickFont(w.bold, w.italic, fonts).widthOfTextAtSize(w.word, fontSize);
-          return acc + fw + (idx > 0 ? spaceW : 0);
-        }, 0);
+        const wordsOnlyWidth = lineWords.reduce(
+          (acc, w) => acc + pickFont(w.bold, w.italic, fonts).widthOfTextAtSize(w.word, fontSize),
+          0
+        );
+        const totalLineWidth = wordsOnlyWidth + Math.max(0, lineWords.length - 1) * spaceW;
 
-        let cursorX = block.centered ? Math.max(20, (pageWidth - totalLineWidth) / 2) : block.x;
+        let wordGap = spaceW;
+        if (block.alignment === 'justify' && !isLastLine && lineWords.length > 1) {
+          const extra = availableWidth - wordsOnlyWidth;
+          const justifiedGap = extra / (lineWords.length - 1);
+          // Only justify if the gap is reasonable (avoid giant river gaps)
+          if (justifiedGap >= spaceW * 0.8 && justifiedGap <= spaceW * 4.5) {
+            wordGap = justifiedGap;
+          }
+        }
+
+        let cursorX =
+          block.alignment === 'center' ? Math.max(20, (pageWidth - totalLineWidth) / 2) : block.x;
 
         for (let wi = 0; wi < lineWords.length; wi++) {
           const w = lineWords[wi];
@@ -556,7 +634,7 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
             font,
             color: rgb(0.08, 0.08, 0.09),
           });
-          cursorX += font.widthOfTextAtSize(w.word, fontSize) + spaceW;
+          cursorX += font.widthOfTextAtSize(w.word, fontSize) + wordGap;
         }
       }
     }
