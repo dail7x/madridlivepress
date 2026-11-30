@@ -4,6 +4,7 @@ import {
   generateMagicToken,
   savePendingVerification,
   sendPressAuthEmail,
+  getPublicOrigin,
 } from '@/lib/pressAuth';
 
 export const prerender = false;
@@ -39,7 +40,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       isNewRegistration: true,
     });
 
-    const origin = url.origin;
+    const origin = getPublicOrigin(request, url);
     const magicUrl = `${origin}/api/press-auth/verify-magic?token=${magicToken}&email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirectUrl)}`;
 
     const sent = await sendPressAuthEmail({
