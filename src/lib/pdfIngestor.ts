@@ -378,6 +378,38 @@ Output ONLY valid JSON with EXACTLY these keys:
     archivo_pdf: fileId,
   });
 
+  // 8. Auto-create a draft press distribution campaign in campanas_prensa
+  let campaignId: number | null = null;
+  try {
+    const tplRes = await fetch(`${DIRECTUS_URL}/items/plantillas_email?sort=-es_predeterminada,id&limit=1&fields=id`, {
+      headers: { Authorization: `Bearer ${DIRECTUS_TOKEN}` },
+    });
+    const tplData = tplRes.ok ? (await tplRes.json()).data : [];
+    const defaultTplId = tplData?.[0]?.id || null;
+
+    const campRes = await fetch(`${DIRECTUS_URL}/items/campanas_prensa`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${DIRECTUS_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        titulo_interno: `Envío: ${tituloEs}`,
+        estado: 'borrador',
+        comunicado: articleId,
+        idioma: 'es',
+        ...(defaultTplId ? { plantilla: defaultTplId } : {}),
+        adjuntar_pdf: true,
+        email_prueba: 'acreditaciones@nochemadridpress.com',
+      }),
+    });
+    if (campRes.ok) {
+      campaignId = (await campRes.json()).data?.id ?? null;
+    }
+  } catch (err) {
+    console.warn('Auto-create campanas_prensa draft skipped:', err);
+  }
+
   return {
     id: articleId,
     slug: slugEs,
@@ -385,5 +417,6 @@ Output ONLY valid JSON with EXACTLY these keys:
     archivo_pdf: fileId,
     archivo_pdf_en: pdfResult.archivo_pdf_en,
     imagen_portada: imagenPortadaId,
+    campaign_id: campaignId,
   };
 }
