@@ -139,6 +139,51 @@ function getAlternateLanguagePath(pathname: string, targetLang: 'es' | 'en'): st
 
 const targetPathEs = alternateUrlEs || getAlternateLanguagePath(currentPath, 'es');
 const targetPathEn = alternateUrlEn || getAlternateLanguagePath(currentPath, 'en');
+
+const readRuntimeEnv = (key: string): string =>
+  (process.env[key] ?? (import.meta as any).env?.[key] ?? '').toString().trim();
+
+const gaMeasurementId = readRuntimeEnv('PUBLIC_GA_MEASUREMENT_ID') || readRuntimeEnv('GA_MEASUREMENT_ID');
+const googleSiteVerification = readRuntimeEnv('PUBLIC_GOOGLE_SITE_VERIFICATION') || readRuntimeEnv('GOOGLE_SITE_VERIFICATION');
+const bingSiteVerification = readRuntimeEnv('PUBLIC_BING_SITE_VERIFICATION') || readRuntimeEnv('BING_SITE_VERIFICATION');
+
+const organizationSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'NewsMediaOrganization',
+      '@id': `${siteBase}/#organization`,
+      name: 'Noche Madrid Press',
+      alternateName: 'NocheMadrid Sala de Prensa',
+      url: siteBase,
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://media.nochemadridpress.com/brand/logo-noche-madrid.png',
+      },
+      sameAs: ['https://nochemadrid.org/', 'https://x.com/NocheMadrid'],
+      publishingPrinciples: `${siteBase}/sobre-nosotros`,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'press',
+        email: 'acreditaciones@nochemadridpress.com',
+        availableLanguage: ['Spanish', 'English'],
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${siteBase}/#website`,
+      url: siteBase,
+      name: 'Noche Madrid Press',
+      publisher: { '@id': `${siteBase}/#organization` },
+      inLanguage: ['es-ES', 'en-US'],
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${siteBase}/notasdeprensa?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -209,6 +254,49 @@ const targetPathEn = alternateUrlEn || getAlternateLanguagePath(currentPath, 'en
     <!-- Google Fonts Preconnect -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- RSS & Search Engine Verification -->
+    <link rel="alternate" type="application/rss+xml" title="Noche Madrid Press RSS" href={`${siteBase}/rss.xml`} />
+    {googleSiteVerification && <meta name="google-site-verification" content={googleSiteVerification} />}
+    {bingSiteVerification && <meta name="msvalidate.01" content={bingSiteVerification} />}
+
+    <!-- Global Entity & AEO/GEO Structured Data -->
+    <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+
+    <!-- Google Analytics 4 (View Transitions compatible) -->
+    {gaMeasurementId && (
+      <>
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}></script>
+        <script is:inline define:vars={{ gaMeasurementId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { window.dataLayer.push(arguments); }
+          window.gtag = window.gtag || gtag;
+          gtag('js', new Date());
+          gtag('config', gaMeasurementId, { send_page_view: false });
+
+          if (!window.__mlpGaBound) {
+            window.__mlpGaBound = true;
+            document.addEventListener('astro:page-load', () => {
+              window.gtag?.('event', 'page_view', {
+                page_location: window.location.href,
+                page_path: window.location.pathname + window.location.search,
+                page_title: document.title,
+              });
+            });
+            document.addEventListener('click', (e) => {
+              const anchor = e.target?.closest?.('a');
+              const href = anchor?.getAttribute?.('href') || '';
+              if (href && (href.includes('.zip') || href.includes('.pdf') || href.includes('/api/media/'))) {
+                window.gtag?.('event', 'file_download', {
+                  link_url: href,
+                  link_text: (anchor.textContent || '').trim().slice(0, 80),
+                });
+              }
+            });
+          }
+        </script>
+      </>
+    )}
 
     <!-- Astro View Transitions for Instant App-Like Navigation -->
     <ClientRouter />

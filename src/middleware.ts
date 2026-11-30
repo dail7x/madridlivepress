@@ -1,12 +1,52 @@
 import { defineMiddleware } from 'astro:middleware';
 import { verifySessionToken, isSearchOrAiBot } from '@/lib/pressAuth';
 
-export const onRequest = defineMiddleware(async ({ request, cookies, locals }, next) => {
-  // 1. Detect AI / Search Bots
+const RATE_LIMIT_PATHS = new Set([
+  '/api/press-auth/request-otp',
+  '/api/press-auth/register',
+  '/api/acreditacion',
+  '/api/newsletter',
+]);
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_REQUESTS = 10;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(ip: string, path: string): boolean {
+  const now = Date.now();
+  const key = `${ip}:${path}`;
+  const current = rateBuckets.get(key);
+  if (!current || current.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return true;
+  }
+  if (current.count >= RATE_MAX_REQUESTS) {
+    return false;
+  }
+  current.count += 1;
+  return true;
+}
+
+export const onRequest = defineMiddleware(async ({ request, cookies, locals, url }, next) => {
+  // 1. Rate-limit public form & OTP endpoints
+  if (request.method === 'POST' && RATE_LIMIT_PATHS.has(url.pathname)) {
+    const clientIp =
+      request.headers.get('cf-connecting-ip') ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      'unknown';
+    if (!checkRateLimit(clientIp, url.pathname)) {
+      return new Response(
+        JSON.stringify({ success: false, message: 'Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo.' }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '60' } }
+      );
+    }
+  }
+
+  // 2. Detect AI / Search Bots
   const userAgent = request.headers.get('user-agent') || '';
   locals.isBot = isSearchOrAiBot(userAgent);
 
-  // 2. Validate Press Session Cookie
+  // 3. Validate Press Session Cookie
   const sessionCookie = cookies.get('mlp_press_session')?.value;
   if (sessionCookie) {
     const user = verifySessionToken(sessionCookie);
@@ -17,11 +57,15 @@ export const onRequest = defineMiddleware(async ({ request, cookies, locals }, n
 
   const response = await next();
 
-  // 3. Allow Directus Admin to embed the website in an iframe for Live Preview and Visual Editor
+  // 4. Security headers + Directus Live Preview iframe allowance
   response.headers.set(
     'Content-Security-Policy',
     "frame-ancestors 'self' https://mlpdirectus.116.203.118.1.sslip.io"
   );
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   response.headers.delete('x-frame-options');
   response.headers.delete('X-Frame-Options');
 

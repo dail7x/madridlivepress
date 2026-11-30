@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { fetchOfficialPressNotes } from '@/lib/pressNotes';
+import { directus } from '@/lib/directus';
+import { readItems } from '@directus/sdk';
 
 export const prerender = false;
 
@@ -13,7 +14,7 @@ const STATIC_PAIRS: Array<[string, string]> = [
   ['/press-kits', '/en/press-kits'],
   ['/eventos', '/en/events'],
   ['/acreditaciones', '/en/accreditation'],
-  ['/sobre-el-sector', '/en/about'],
+  ['/sobre-nosotros', '/en/about'],
 ];
 
 function xmlEscape(value: string): string {
@@ -30,16 +31,48 @@ function absolute(origin: string, path: string): string {
 
 export const GET: APIRoute = async ({ site }) => {
   const origin = (site?.toString() || 'https://nochemadridpress.com').replace(/\/$/, '');
-  const notes = await fetchOfficialPressNotes();
+
+  const [comunicados, eventos] = await Promise.all([
+    directus
+      .request(
+        readItems('comunicados', {
+          filter: { status: { _eq: 'published' } },
+          sort: ['-fecha_publicacion', '-id'],
+          limit: -1,
+          fields: ['slug', 'slug_en', 'fecha_publicacion', 'categoria.slug'],
+        })
+      )
+      .catch(() => [] as any[]),
+    directus
+      .request(
+        readItems('eventos', {
+          filter: { status: { _eq: 'published' } },
+          sort: ['-fecha_evento', '-id'],
+          limit: -1,
+          fields: ['slug', 'slug_en', 'fecha_evento'],
+        })
+      )
+      .catch(() => [] as any[]),
+  ]);
 
   const pairs: Array<{ es: string; en: string; lastmod?: string }> = STATIC_PAIRS.map(([es, en]) => ({ es, en }));
 
-  for (const note of notes) {
-    if (!note.slug) continue;
-    const es = `/notasdeprensa/${encodeURIComponent(note.slug)}`;
-    const enSlug = note.slug_en || note.slug;
-    const en = `/en/news/${encodeURIComponent(enSlug)}`;
-    const lastmod = note.fecha_publicacion ? note.fecha_publicacion.slice(0, 10) : undefined;
+  for (const item of comunicados || []) {
+    if (!item?.slug) continue;
+    const isArticle = item.categoria?.slug === 'articulos';
+    const baseEs = isArticle ? '/articulos/' : '/notasdeprensa/';
+    const baseEn = isArticle ? '/en/articles/' : '/en/news/';
+    const es = `${baseEs}${encodeURIComponent(item.slug)}`;
+    const en = `${baseEn}${encodeURIComponent(item.slug_en || item.slug)}`;
+    const lastmod = item.fecha_publicacion ? String(item.fecha_publicacion).slice(0, 10) : undefined;
+    pairs.push({ es, en, lastmod });
+  }
+
+  for (const ev of eventos || []) {
+    if (!ev?.slug) continue;
+    const es = `/eventos/${encodeURIComponent(ev.slug)}`;
+    const en = `/en/events/${encodeURIComponent(ev.slug_en || ev.slug)}`;
+    const lastmod = ev.fecha_evento ? String(ev.fecha_evento).slice(0, 10) : undefined;
     pairs.push({ es, en, lastmod });
   }
 
