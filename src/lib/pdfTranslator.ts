@@ -1,5 +1,5 @@
 import PDFDocumentKit from 'pdfkit';
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { getDocumentProxy } from 'unpdf';
 import { pressOffice } from '@/lib/contacts';
 
@@ -33,6 +33,49 @@ export interface PdfTranslationResult {
   preservedOriginalLayout: boolean;
 }
 
+interface FontStyle {
+  bold: boolean;
+  italic: boolean;
+}
+
+interface RawTextItem {
+  x: number;
+  y: number;
+  width: number;
+  fontSize: number;
+  bold: boolean;
+  italic: boolean;
+  str: string;
+}
+
+interface StyledRun {
+  text: string;
+  bold: boolean;
+  italic: boolean;
+}
+
+interface TextLine {
+  x: number;
+  y: number;
+  width: number;
+  fontSize: number;
+  runs: StyledRun[];
+  plainText: string;
+}
+
+interface TextBlock {
+  x: number;
+  yTop: number;
+  yBottom: number;
+  maxWidth: number;
+  fontSize: number;
+  lineHeight: number;
+  centered: boolean;
+  markupText: string;
+  plainText: string;
+  lines: TextLine[];
+}
+
 function getFileId(file: string | { id: string } | null | undefined): string | null {
   if (!file) return null;
   if (typeof file === 'string') return file;
@@ -56,42 +99,57 @@ function sanitizeForWinAnsi(text: string): string {
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/\u2026/g, '...')
     .replace(/\u2212/g, '-')
-    // Replace unsupported characters outside Latin-1/WinAnsi safe range with space or ASCII
+    .replace(/[\u25CF\u25AA\u25A0\u2023]/g, '•')
     .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF\u20AC\u2013\u2014\u2022]/g, ' ');
 }
 
-interface RawTextItem {
-  x: number;
-  y: number;
-  width: number;
-  fontSize: number;
-  isBold: boolean;
-  str: string;
+function extractPageFontStyles(pdfDoc: PDFDocument, page: PDFPage): FontStyle[] {
+  const styles: FontStyle[] = [];
+  try {
+    const res = page.node.Resources();
+    const fonts = res?.lookup(PDFName.of('Font'), PDFDict);
+    if (!fonts) return styles;
+    for (const [, val] of fonts.entries()) {
+      const fdict = pdfDoc.context.lookup(val, PDFDict);
+      const baseFont = (fdict?.get(PDFName.of('BaseFont'))?.toString() || '').toLowerCase();
+      styles.push({
+        bold: /bold|black|heavy|semibold|demi/.test(baseFont),
+        italic: /italic|oblique/.test(baseFont),
+      });
+    }
+  } catch {
+    // ignore
+  }
+  return styles;
 }
 
-interface TextLine {
-  x: number;
-  y: number;
-  width: number;
-  fontSize: number;
-  isBold: boolean;
-  text: string;
+function resolveItemStyle(
+  fontName: string | undefined,
+  pageFontStyles: FontStyle[],
+  pdfjsStyles: Record<string, any>
+): FontStyle {
+  if (fontName) {
+    const match = /_f(\d+)$/.exec(fontName);
+    if (match) {
+      const idx = Number(match[1]) - 1;
+      if (idx >= 0 && idx < pageFontStyles.length) {
+        return pageFontStyles[idx];
+      }
+    }
+    const family = (pdfjsStyles?.[fontName]?.fontFamily || fontName).toLowerCase();
+    return {
+      bold: /bold|black|heavy/.test(family),
+      italic: /italic|oblique/.test(family),
+    };
+  }
+  return { bold: false, italic: false };
 }
 
-interface TextBlock {
-  x: number;
-  yTop: number;
-  yBottom: number;
-  maxWidth: number;
-  fontSize: number;
-  lineHeight: number;
-  isBold: boolean;
-  centered: boolean;
-  text: string;
-  lines: TextLine[];
-}
-
-function buildLinesFromItems(items: any[], styles: Record<string, any>): TextLine[] {
+function buildLinesFromItems(
+  items: any[],
+  pageFontStyles: FontStyle[],
+  pdfjsStyles: Record<string, any>
+): TextLine[] {
   const raw: RawTextItem[] = [];
   for (const it of items) {
     if (!it || typeof it.str !== 'string') continue;
@@ -99,19 +157,18 @@ function buildLinesFromItems(items: any[], styles: Record<string, any>): TextLin
     if (!str.trim()) continue;
     const tr = it.transform || [1, 0, 0, 1, 0, 0];
     const fontSize = Math.max(6, Math.hypot(tr[2], tr[3]) || it.height || 10);
-    const fontFamily = (styles?.[it.fontName]?.fontFamily || it.fontName || '').toLowerCase();
-    const isBold = fontFamily.includes('bold') || fontFamily.includes('black') || fontFamily.includes('heavy');
+    const style = resolveItemStyle(it.fontName, pageFontStyles, pdfjsStyles);
     raw.push({
       x: tr[4],
       y: tr[5],
-      width: Math.max(it.width || 0, fontSize * 0.4 * str.length),
+      width: Math.max(it.width || 0, fontSize * 0.35 * str.length),
       fontSize,
-      isBold,
+      bold: style.bold,
+      italic: style.italic,
       str,
     });
   }
 
-  // Sort top-to-bottom, then left-to-right
   raw.sort((a, b) => b.y - a.y || a.x - b.x);
 
   const lines: TextLine[] = [];
@@ -120,34 +177,73 @@ function buildLinesFromItems(items: any[], styles: Record<string, any>): TextLin
     if (prev && Math.abs(prev.y - item.y) <= Math.max(3, prev.fontSize * 0.45)) {
       const gap = item.x - (prev.x + prev.width);
       const sep = gap > prev.fontSize * 0.15 ? ' ' : '';
-      prev.text = `${prev.text}${sep}${item.str}`;
+      const lastRun = prev.runs[prev.runs.length - 1];
+      if (lastRun && lastRun.bold === item.bold && lastRun.italic === item.italic) {
+        lastRun.text = `${lastRun.text}${sep}${item.str}`;
+      } else {
+        if (sep && lastRun) lastRun.text += sep;
+        prev.runs.push({ text: item.str, bold: item.bold, italic: item.italic });
+      }
       prev.width = Math.max(prev.width, item.x + item.width - prev.x);
       if (item.fontSize > prev.fontSize) prev.fontSize = item.fontSize;
-      if (item.isBold && prev.text.length < 40) prev.isBold = true;
     } else {
       lines.push({
         x: item.x,
         y: item.y,
         width: item.width,
         fontSize: item.fontSize,
-        isBold: item.isBold,
-        text: item.str.trim(),
+        runs: [{ text: item.str.trimStart(), bold: item.bold, italic: item.italic }],
+        plainText: '',
       });
     }
   }
 
   for (const l of lines) {
-    l.text = l.text.replace(/\s+/g, ' ').trim();
+    l.plainText = l.runs.map((r) => r.text).join('').replace(/\s+/g, ' ').trim();
   }
-  return lines.filter((l) => l.text.length > 0);
+  return lines.filter((l) => l.plainText.length > 0);
+}
+
+function runsToMarkup(runs: StyledRun[]): string {
+  const merged: StyledRun[] = [];
+  for (const r of runs) {
+    const clean = r.text.replace(/\s+/g, ' ');
+    if (!clean) continue;
+    const prev = merged[merged.length - 1];
+    if (prev && prev.bold === r.bold && prev.italic === r.italic) {
+      prev.text += clean;
+    } else {
+      merged.push({ text: clean, bold: r.bold, italic: r.italic });
+    }
+  }
+
+  return merged
+    .map((r) => {
+      let t = r.text;
+      if (r.bold && r.italic) t = `<b><i>${t}</i></b>`;
+      else if (r.bold) t = `<b>${t}</b>`;
+      else if (r.italic) t = `<i>${t}</i>`;
+      return t;
+    })
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[] {
   const blocks: TextBlock[] = [];
   let current: TextBlock | null = null;
+  let currentRuns: StyledRun[] = [];
+
+  const finalize = () => {
+    if (current) {
+      current.markupText = runsToMarkup(currentRuns);
+      current.plainText = current.lines.map((l) => l.plainText).join(' ').replace(/\s+/g, ' ').trim();
+    }
+  };
 
   for (const line of lines) {
-    const isBullet = /^[•\-–*]\s+/.test(line.text);
+    const isBullet = /^[•●\-–*]\s+/.test(line.plainText);
     const isCentered = Math.abs(line.x + line.width / 2 - pageWidth / 2) < 35 && line.width < pageWidth * 0.78;
 
     if (current) {
@@ -162,7 +258,7 @@ function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[]
         current.yBottom = line.y;
         current.x = Math.min(current.x, line.x);
         current.maxWidth = Math.max(current.maxWidth, line.width);
-        current.text = `${current.text} ${line.text}`.replace(/\s+/g, ' ').trim();
+        currentRuns.push({ text: ' ', bold: false, italic: false }, ...line.runs);
         current.lineHeight =
           current.lines.length > 1
             ? (current.yTop - current.yBottom) / (current.lines.length - 1)
@@ -171,6 +267,8 @@ function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[]
       }
     }
 
+    finalize();
+    currentRuns = [...line.runs];
     current = {
       x: line.x,
       yTop: line.y,
@@ -178,14 +276,15 @@ function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[]
       maxWidth: line.width,
       fontSize: line.fontSize,
       lineHeight: line.fontSize * 1.32,
-      isBold: line.isBold,
       centered: isCentered,
-      text: line.text,
+      markupText: '',
+      plainText: '',
       lines: [line],
     };
     blocks.push(current);
   }
 
+  finalize();
   return blocks;
 }
 
@@ -214,7 +313,8 @@ async function translateBlocksBatch(texts: string[]): Promise<string[]> {
 Translate each Spanish text string in the input JSON array into natural, accurate English.
 Rules:
 - Return ONLY a valid JSON array of strings with the EXACT SAME number of elements (${texts.length}) and in the exact same order.
-- Preserve bullet symbols (•), proper nouns, organization names (Noche Madrid, ASFYDIS, ECO, IFEMA, etc.), dates, and numbers accurately.
+- CRITICAL: Preserve all inline <b>...</b> and <i>...</i> tags around the corresponding translated words, names, dates, laws, acronyms, titles, and emphasized phrases!
+- Preserve bullet symbols (● / •), proper nouns, organization names (Noche Madrid, ASFYDIS, ECO, IFEMA, etc.), dates, and numbers accurately.
 - Keep translations concise so they fit the same PDF layout space.
 - Output raw JSON array only, no markdown fences or commentary.`;
 
@@ -229,7 +329,7 @@ Rules:
         { role: 'system', content: systemPrompt },
         { role: 'user', content: JSON.stringify(texts) },
       ],
-      max_tokens: 3500,
+      max_tokens: 3800,
       temperature: 0.1,
     }),
   });
@@ -246,7 +346,6 @@ Rules:
     return arr;
   }
 
-  // Fallback: translate in smaller chunks of 6 if batch length mismatched
   if (texts.length > 4) {
     const mid = Math.ceil(texts.length / 2);
     const left = await translateBlocksBatch(texts.slice(0, mid));
@@ -254,7 +353,6 @@ Rules:
     return [...left, ...right];
   }
 
-  // Final single-item fallback
   const out: string[] = [];
   for (let i = 0; i < texts.length; i++) {
     if (arr && arr[i]) {
@@ -269,10 +367,14 @@ Rules:
       },
       body: JSON.stringify({
         messages: [
-          { role: 'system', content: 'Translate this Spanish press release text to concise English. Output ONLY the translated text.' },
+          {
+            role: 'system',
+            content:
+              'Translate this Spanish press release text to concise English, preserving all <b> and <i> tags. Output ONLY the translated text.',
+          },
           { role: 'user', content: texts[i] },
         ],
-        max_tokens: 800,
+        max_tokens: 900,
         temperature: 0.1,
       }),
     });
@@ -286,22 +388,72 @@ Rules:
   return out;
 }
 
-function wrapTextToWidth(text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] {
-  const words = sanitizeForWinAnsi(text).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
-  const lines: string[] = [];
-  let current = words[0];
+interface StyledWord {
+  word: string;
+  bold: boolean;
+  italic: boolean;
+}
 
-  for (let i = 1; i < words.length; i++) {
-    const candidate = `${current} ${words[i]}`;
-    if (font.widthOfTextAtSize(candidate, fontSize) <= maxWidth) {
-      current = candidate;
-    } else {
-      lines.push(current);
-      current = words[i];
+function parseMarkupToWords(markup: string): StyledWord[] {
+  const tokens = markup.split(/(<\/?(?:b|i)>)/gi);
+  let bold = false;
+  let italic = false;
+  const words: StyledWord[] = [];
+
+  for (const tok of tokens) {
+    const low = tok.toLowerCase();
+    if (low === '<b>') bold = true;
+    else if (low === '</b>') bold = false;
+    else if (low === '<i>') italic = true;
+    else if (low === '</i>') italic = false;
+    else if (tok) {
+      const clean = sanitizeForWinAnsi(tok);
+      for (const w of clean.split(/\s+/).filter(Boolean)) {
+        words.push({ word: w, bold, italic });
+      }
     }
   }
-  lines.push(current);
+  return words;
+}
+
+function pickFont(
+  bold: boolean,
+  italic: boolean,
+  fonts: { regular: PDFFont; bold: PDFFont; italic: PDFFont; boldItalic: PDFFont }
+): PDFFont {
+  if (bold && italic) return fonts.boldItalic;
+  if (bold) return fonts.bold;
+  if (italic) return fonts.italic;
+  return fonts.regular;
+}
+
+function wrapStyledWords(
+  words: StyledWord[],
+  fonts: { regular: PDFFont; bold: PDFFont; italic: PDFFont; boldItalic: PDFFont },
+  fontSize: number,
+  maxWidth: number
+): StyledWord[][] {
+  if (words.length === 0) return [];
+  const lines: StyledWord[][] = [];
+  let currentLine: StyledWord[] = [];
+  let currentWidth = 0;
+  const spaceW = fonts.regular.widthOfTextAtSize(' ', fontSize);
+
+  for (const w of words) {
+    const f = pickFont(w.bold, w.italic, fonts);
+    const wordW = f.widthOfTextAtSize(w.word, fontSize);
+    const addedW = currentLine.length > 0 ? spaceW + wordW : wordW;
+
+    if (currentLine.length > 0 && currentWidth + addedW > maxWidth) {
+      lines.push(currentLine);
+      currentLine = [w];
+      currentWidth = wordW;
+    } else {
+      currentLine.push(w);
+      currentWidth += addedW;
+    }
+  }
+  if (currentLine.length > 0) lines.push(currentLine);
   return lines;
 }
 
@@ -321,69 +473,91 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
     getDocumentProxy(proxyBytes),
   ]);
 
-  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const fonts = {
+    regular: await pdfDoc.embedFont(StandardFonts.Helvetica),
+    bold: await pdfDoc.embedFont(StandardFonts.HelveticaBold),
+    italic: await pdfDoc.embedFont(StandardFonts.HelveticaOblique),
+    boldItalic: await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique),
+  };
+
   const pages = pdfDoc.getPages();
 
   for (let pageIdx = 0; pageIdx < pages.length; pageIdx++) {
     const pdfLibPage = pages[pageIdx];
     const { width: pageWidth } = pdfLibPage.getSize();
+    const pageFontStyles = extractPageFontStyles(pdfDoc, pdfLibPage);
+
     const proxyPage = await pdfProxy.getPage(pageIdx + 1);
     const textContent = await proxyPage.getTextContent();
-    const lines = buildLinesFromItems(textContent.items as any[], (textContent as any).styles || {});
+    const lines = buildLinesFromItems(
+      textContent.items as any[],
+      pageFontStyles,
+      (textContent as any).styles || {}
+    );
     if (lines.length === 0) continue;
 
     const blocks = groupLinesIntoBlocks(lines, pageWidth);
-    const spanishTexts = blocks.map((b) => b.text);
-    const englishTexts = await translateBlocksBatch(spanishTexts);
+    const spanishMarkups = blocks.map((b) => b.markupText);
+    const englishMarkups = await translateBlocksBatch(spanishMarkups);
 
-    // 1. Cover original Spanish text lines with white boxes (leaving logos/images/headers untouched)
+    // 1. Cover only the original Spanish text line boxes (preserving logos, headers, inline images)
     for (const block of blocks) {
       for (const line of block.lines) {
         pdfLibPage.drawRectangle({
-          x: Math.max(0, line.x - 2),
+          x: Math.max(0, line.x - 1.5),
           y: Math.max(0, line.y - Math.max(2.5, line.fontSize * 0.25)),
-          width: line.width + 4,
+          width: line.width + 3,
           height: line.fontSize * 1.25 + 2,
           color: rgb(1, 1, 1),
         });
       }
     }
 
-    // 2. Draw translated English text into the exact same bounding boxes
+    // 2. Render translated English text with preserved bolds & italics
     for (let i = 0; i < blocks.length; i++) {
       const block = blocks[i];
-      const translated = sanitizeForWinAnsi(englishTexts[i] || block.text);
-      const font = block.isBold ? fontBold : fontRegular;
-      const availableWidth = Math.max(block.maxWidth + 8, Math.min(pageWidth - block.x - 40, block.maxWidth * 1.15));
+      const translatedMarkup = englishMarkups[i] || block.markupText;
+      const styledWords = parseMarkupToWords(translatedMarkup);
+      if (styledWords.length === 0) continue;
+
+      const availableWidth = Math.max(block.maxWidth + 6, Math.min(pageWidth - block.x - 40, block.maxWidth * 1.12));
       const availableHeight = Math.max(block.fontSize * 1.3, block.yTop - block.yBottom + block.fontSize * 1.4);
 
       let fontSize = block.fontSize;
-      let wrapped = wrapTextToWidth(translated, font, fontSize, availableWidth);
+      let wrappedLines = wrapStyledWords(styledWords, fonts, fontSize, availableWidth);
       let lineHeight = block.lines.length > 1 ? block.lineHeight : fontSize * 1.25;
 
-      // Step down fontSize slightly if English text wraps to more vertical space than original
-      while (wrapped.length * lineHeight > availableHeight + 4 && fontSize > Math.max(6.5, block.fontSize * 0.7)) {
+      while (wrappedLines.length * lineHeight > availableHeight + 4 && fontSize > Math.max(6.5, block.fontSize * 0.7)) {
         fontSize -= 0.5;
         lineHeight = fontSize * 1.25;
-        wrapped = wrapTextToWidth(translated, font, fontSize, availableWidth);
+        wrappedLines = wrapStyledWords(styledWords, fonts, fontSize, availableWidth);
       }
 
-      for (let li = 0; li < wrapped.length; li++) {
-        const lineText = wrapped[li];
+      const spaceW = fonts.regular.widthOfTextAtSize(' ', fontSize);
+
+      for (let li = 0; li < wrappedLines.length; li++) {
+        const lineWords = wrappedLines[li];
         const drawY = block.yTop - li * lineHeight;
-        let drawX = block.x;
-        if (block.centered) {
-          const textW = font.widthOfTextAtSize(lineText, fontSize);
-          drawX = Math.max(20, (pageWidth - textW) / 2);
+
+        const totalLineWidth = lineWords.reduce((acc, w, idx) => {
+          const fw = pickFont(w.bold, w.italic, fonts).widthOfTextAtSize(w.word, fontSize);
+          return acc + fw + (idx > 0 ? spaceW : 0);
+        }, 0);
+
+        let cursorX = block.centered ? Math.max(20, (pageWidth - totalLineWidth) / 2) : block.x;
+
+        for (let wi = 0; wi < lineWords.length; wi++) {
+          const w = lineWords[wi];
+          const font = pickFont(w.bold, w.italic, fonts);
+          pdfLibPage.drawText(w.word, {
+            x: cursorX,
+            y: drawY,
+            size: fontSize,
+            font,
+            color: rgb(0.08, 0.08, 0.09),
+          });
+          cursorX += font.widthOfTextAtSize(w.word, fontSize) + spaceW;
         }
-        pdfLibPage.drawText(lineText, {
-          x: drawX,
-          y: drawY,
-          size: fontSize,
-          font,
-          color: rgb(0.08, 0.08, 0.09),
-        });
       }
     }
   }
