@@ -10,28 +10,42 @@ interface Props {
 const { lang = 'es', isAuthed = false } = Astro.props;
 const isEn = lang === 'en';
 
-const THUMBS = [
-  'https://images.unsplash.com/photo-1514306191717-452ec28c7814?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=80&w=800&auto=format&fit=crop',
-];
+const CAMPAIGN_ASSETS: Record<string, { thumb: string; fitClass: string }> = {
+  'Recicla la noche': {
+    thumb: '/images/press-kits/campana-recicla-la-noche.jpg',
+    fitClass: 'object-cover object-center',
+  },
+  'Que no te den la lata': {
+    thumb: '/images/press-kits/campana-que-no-te-den-la-lata.jpg',
+    fitClass: 'object-contain object-center bg-white p-2',
+  },
+  'Vuelve seguro': {
+    thumb: '/images/press-kits/campana-vuelve-seguro.jpg',
+    fitClass: 'object-contain object-center bg-white p-2',
+  },
+};
 
 const cards = [
-  ...CAMPANAS.filter((item) => item.kind === 'Campaña').map((item, idx) => ({
-    type: 'campana',
-    badge: isEn ? 'CAMPAIGN · PRESS KIT' : 'CAMPAÑA · PRESS KIT',
-    meta: isEn ? 'OFFICIAL CAMPAIGN' : 'CAMPAÑA OFICIAL',
-    title: item.title,
-    description: isEn
-      ? 'Official campaign materials, visual assets and press kit. ZIP package pending upload.'
-      : 'Materiales oficiales de la campaña, creatividades y press kit. Archivo ZIP pendiente de subir.',
-    thumb: THUMBS[idx % THUMBS.length],
-    href: item.href,
-    linkLabel: isEn ? 'View campaign' : 'Ver campaña',
-    subject: encodeURIComponent(`Solicitud Press Kit: ${item.title}`),
-  })),
+  ...CAMPANAS.filter((item) => item.kind === 'Campaña').map((item) => {
+    const asset = CAMPAIGN_ASSETS[item.title] || {
+      thumb: '/images/press-kits/campana-recicla-la-noche.jpg',
+      fitClass: 'object-cover object-center',
+    };
+    return {
+      type: 'campana',
+      badge: isEn ? 'CAMPAIGN · PRESS KIT' : 'CAMPAÑA · PRESS KIT',
+      meta: isEn ? 'OFFICIAL CAMPAIGN' : 'CAMPAÑA OFICIAL',
+      title: item.title,
+      description: isEn
+        ? 'Official campaign materials, visual assets and press kit. ZIP package pending upload.'
+        : 'Materiales oficiales de la campaña, creatividades y press kit. Archivo ZIP pendiente de subir.',
+      thumb: asset.thumb,
+      fitClass: asset.fitClass,
+      href: item.href,
+      linkLabel: isEn ? 'View campaign' : 'Ver campaña',
+      subject: encodeURIComponent(`Solicitud Press Kit: ${item.title}`),
+    };
+  }),
   {
     type: 'fototeca',
     badge: isEn ? 'PHOTO ARCHIVE · AWARDS' : 'FOTOTECA · PREMIOS NOCHE MADRID',
@@ -40,7 +54,8 @@ const cards = [
     description: isEn
       ? 'Official photo gallery from the Noche Madrid Awards for press and editorial coverage. ZIP package pending upload.'
       : 'Galería fotográfica oficial de los Premios Noche Madrid para medios de comunicación. Archivo ZIP pendiente de subir.',
-    thumb: THUMBS[3],
+    thumb: '/images/press-kits/fototeca-premios-noche-madrid.jpg',
+    fitClass: 'object-cover object-center',
     href: 'https://nochemadrid.org/',
     linkLabel: isEn ? 'Official website' : 'Web oficial',
     subject: encodeURIComponent('Solicitud Fototeca: Premios Noche Madrid'),
@@ -53,7 +68,8 @@ const cards = [
     description: isEn
       ? 'Institutional logos, brand guidelines and corporate visual assets. ZIP package pending upload.'
       : 'Logotipos institucionales, manual de marca e imagen corporativa de Noche Madrid. Archivo ZIP pendiente de subir.',
-    thumb: THUMBS[4],
+    thumb: '/images/press-kits/imagen-corporativa-noche-madrid.jpg',
+    fitClass: 'object-cover object-center',
     href: 'https://nochemadrid.org/',
     linkLabel: isEn ? 'Official website' : 'Web oficial',
     subject: encodeURIComponent('Solicitud Press Kit: Imagen Corporativa Noche Madrid'),
@@ -71,7 +87,7 @@ const cards = [
       <img
         src={card.thumb}
         alt={card.title}
-        class="w-full h-full object-cover filter contrast-105 group-hover:scale-105 transition-transform duration-500"
+        class={`w-full h-full ${card.fitClass} filter contrast-105 group-hover:scale-105 transition-transform duration-500`}
         loading="lazy"
       />
       <div class="absolute top-3 left-3 bg-paper/95 backdrop-blur-sm border border-zinc-200 font-mono text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider text-zinc-950">

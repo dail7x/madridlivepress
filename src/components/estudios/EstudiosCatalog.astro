@@ -69,7 +69,7 @@ const kindLabel = (kind: string) => {
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
       {ESTUDIOS_PDF.map((item, index) => {
-        const thumb = DEFAULT_STUDY_THUMBS[index % DEFAULT_STUDY_THUMBS.length];
+        const thumb = item.thumb || DEFAULT_STUDY_THUMBS[index % DEFAULT_STUDY_THUMBS.length];
         return (
           <article class="group border border-zinc-200 bg-paper hover:border-zinc-950 transition-all flex flex-col justify-between">
             <div class="relative aspect-[16/10] overflow-hidden bg-zinc-100 border-b border-zinc-200">

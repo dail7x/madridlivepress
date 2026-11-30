@@ -35,6 +35,7 @@ export interface EstudioLink {
   title: string;
   href: string;
   format: 'web' | 'pdf';
+  thumb?: string;
 }
 
 export const CAMPANAS: EstudioLink[] = [
@@ -71,17 +72,17 @@ export const COLABORACIONES: EstudioLink[] = [
 ];
 
 export const ESTUDIOS_PDF: EstudioLink[] = [
-  { kind: 'Estudio', title: 'ESTUDIO IMPORTANCIA TURISTICA OCIO NOCTURNO 2023', href: 'https://nochemadrid.org/wp-content/uploads/2023/04/ESTUDIO-IMPORTANCIA-TURISTICA-OCIO-NOCTURNO.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'ESTUDIO GUSTOS TURISTICOS MADRILEÑOS FIM 2023', href: 'https://nochemadrid.org/wp-content/uploads/2023/04/ESTUDIO-GUSTOS-TURISTICOS-MADRILENOS-FIM-23.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'ESTUDIO SOBRE LA IMPORTANCIA TURISTICA DEL OCIO NOCTURNO FITUR 2022', href: 'https://nochemadrid.org/wp-content/uploads/2022/03/ESTUDIO-SOBRE-LA-IMPORTANCIA-TURISTICA-DEL-OCIO-NOCTURNO-FITUR-2022-2.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: '¿CUANTAS GANAS TIENES DE VIAJAR? FITUR 2022', href: 'https://nochemadrid.org/wp-content/uploads/2022/03/¿CUANTAS-GANAS-TIENES-DE-VIAJAR-FITUR-2022-.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'ESTUDIO IMPORTANCIA TURISTICA OCIO NOCTURNO 2021', href: 'https://nochemadrid.org/wp-content/uploads/2021/07/ESTUDIO-IMPORTANCIA-TURISTICA-OCIO-NOCTURNO-FITUR-21.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'ESTUDIO CONSUMO CERVEZA OCIO NOCTURNO 2017', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/2017_ESTUDIO_CONSUMO_CERVEZA_OCIO-NOCTURNO.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'FESTITUR 2018 ESTUDIO OCIO NOCTURNO PREFERENCIAS Y CONSUMOS', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2018_ESTUDIO_OCIO_NOCTURNO_PREFERENCIAS_Y_CONSUMOS.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'FESTITUR 2017 PREFERENCIAS Y EL CONSUMO', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2017_PREFERENCIAS_Y_EL_CONSUMO.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'FESTITUR 2016 PREFERENCIAS Y CONSUMOS', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2016_PREFERENCIAS_Y_CONSUMOS.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'FESTITUR 2015 ESTUDIO SOBRE EL ATRACTIVO TURISTICO DEL OCIO NOCTURNO', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2015_ESTUDIO_SOBRE_EL_ATRACTIVO_TURISTICO_DEL_OCIO_NOCTURNO.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'FESTITUR 2014 ESTUDIO SOBRE EL ATRACTIVO TURISTICO DEL OCIO NOCTURNO', href: 'https://nochemadrid.org/wp-content/uploads/2014/10/ESTUDIO-SOBRE-EL-ATRACTIVO-TURISTICO-DEL-OCIO-NOCTURNO.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'INFORME DE RESULTADOS “OCIO NOCTURNO EN LA COMUNIDAD DE MADRID 2010', href: 'https://nochemadrid.org/wp-content/uploads/2010/10/estudiosociologico.pdf', format: 'pdf' },
-  { kind: 'Estudio', title: 'ESTUDIO PSICOSOCIAL SOBRE EL IMPACTO DE LA CONTAMINACIÓN ACÚSTICA AMBIENTAL EN SU CIUDADANÍA 2010', href: 'https://nochemadrid.org/wp-content/uploads/2010/10/estudiopsicosocialdelruidomadrid.pdf', format: 'pdf' },
+  { kind: 'Estudio', title: 'ESTUDIO IMPORTANCIA TURISTICA OCIO NOCTURNO 2023', href: 'https://nochemadrid.org/wp-content/uploads/2023/04/ESTUDIO-IMPORTANCIA-TURISTICA-OCIO-NOCTURNO.pdf', format: 'pdf', thumb: '/images/estudios/estudio-01-turismo-2023.jpg' },
+  { kind: 'Estudio', title: 'ESTUDIO GUSTOS TURISTICOS MADRILEÑOS FIM 2023', href: 'https://nochemadrid.org/wp-content/uploads/2023/04/ESTUDIO-GUSTOS-TURISTICOS-MADRILENOS-FIM-23.pdf', format: 'pdf', thumb: '/images/estudios/estudio-02-gustos-turisticos-2023.jpg' },
+  { kind: 'Estudio', title: 'ESTUDIO SOBRE LA IMPORTANCIA TURISTICA DEL OCIO NOCTURNO FITUR 2022', href: 'https://nochemadrid.org/wp-content/uploads/2022/03/ESTUDIO-SOBRE-LA-IMPORTANCIA-TURISTICA-DEL-OCIO-NOCTURNO-FITUR-2022-2.pdf', format: 'pdf', thumb: '/images/estudios/estudio-03-turismo-fitur-2022.jpg' },
+  { kind: 'Estudio', title: '¿CUANTAS GANAS TIENES DE VIAJAR? FITUR 2022', href: 'https://nochemadrid.org/wp-content/uploads/2022/03/¿CUANTAS-GANAS-TIENES-DE-VIAJAR-FITUR-2022-.pdf', format: 'pdf', thumb: '/images/estudios/estudio-04-ganas-viajar-2022.jpg' },
+  { kind: 'Estudio', title: 'ESTUDIO IMPORTANCIA TURISTICA OCIO NOCTURNO 2021', href: 'https://nochemadrid.org/wp-content/uploads/2021/07/ESTUDIO-IMPORTANCIA-TURISTICA-OCIO-NOCTURNO-FITUR-21.pdf', format: 'pdf', thumb: '/images/estudios/estudio-05-turismo-2021.jpg' },
+  { kind: 'Estudio', title: 'ESTUDIO CONSUMO CERVEZA OCIO NOCTURNO 2017', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/2017_ESTUDIO_CONSUMO_CERVEZA_OCIO-NOCTURNO.pdf', format: 'pdf', thumb: '/images/estudios/estudio-06-consumo-cerveza-2017.jpg' },
+  { kind: 'Estudio', title: 'FESTITUR 2018 ESTUDIO OCIO NOCTURNO PREFERENCIAS Y CONSUMOS', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2018_ESTUDIO_OCIO_NOCTURNO_PREFERENCIAS_Y_CONSUMOS.pdf', format: 'pdf', thumb: '/images/estudios/estudio-07-festitur-2018.jpg' },
+  { kind: 'Estudio', title: 'FESTITUR 2017 PREFERENCIAS Y EL CONSUMO', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2017_PREFERENCIAS_Y_EL_CONSUMO.pdf', format: 'pdf', thumb: '/images/estudios/estudio-08-festitur-2017.svg' },
+  { kind: 'Estudio', title: 'FESTITUR 2016 PREFERENCIAS Y CONSUMOS', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2016_PREFERENCIAS_Y_CONSUMOS.pdf', format: 'pdf', thumb: '/images/estudios/estudio-09-festitur-2016.jpg' },
+  { kind: 'Estudio', title: 'FESTITUR 2015 ESTUDIO SOBRE EL ATRACTIVO TURISTICO DEL OCIO NOCTURNO', href: 'https://nochemadrid.org/wp-content/uploads/2018/04/FESTITUR_2015_ESTUDIO_SOBRE_EL_ATRACTIVO_TURISTICO_DEL_OCIO_NOCTURNO.pdf', format: 'pdf', thumb: '/images/estudios/estudio-10-festitur-2015.jpg' },
+  { kind: 'Estudio', title: 'FESTITUR 2014 ESTUDIO SOBRE EL ATRACTIVO TURISTICO DEL OCIO NOCTURNO', href: 'https://nochemadrid.org/wp-content/uploads/2014/10/ESTUDIO-SOBRE-EL-ATRACTIVO-TURISTICO-DEL-OCIO-NOCTURNO.pdf', format: 'pdf', thumb: '/images/estudios/estudio-11-festitur-2014.jpg' },
+  { kind: 'Estudio', title: 'INFORME DE RESULTADOS “OCIO NOCTURNO EN LA COMUNIDAD DE MADRID 2010', href: 'https://nochemadrid.org/wp-content/uploads/2010/10/estudiosociologico.pdf', format: 'pdf', thumb: '/images/estudios/estudio-12-ocio-madrid-2010.svg' },
+  { kind: 'Estudio', title: 'ESTUDIO PSICOSOCIAL SOBRE EL IMPACTO DE LA CONTAMINACIÓN ACÚSTICA AMBIENTAL EN SU CIUDADANÍA 2010', href: 'https://nochemadrid.org/wp-content/uploads/2010/10/estudiopsicosocialdelruidomadrid.pdf', format: 'pdf', thumb: '/images/estudios/estudio-13-impacto-acustico-2010.svg' },
 ];

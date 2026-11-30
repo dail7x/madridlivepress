@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="800" height="500" fill="#f5f3ee"/>
+  <g stroke="#e4e4e7" stroke-width="1">
+    <line x1="0" y1="125" x2="800" y2="125"/>
+    <line x1="0" y1="250" x2="800" y2="250"/>
+    <line x1="0" y1="375" x2="800" y2="375"/>
+  </g>
+  <path d="M80 250 Q140 120 200 250 T320 250 T440 250 T560 250 T680 250 L720 250" fill="none" stroke="#18181b" stroke-width="2.5"/>
+  <path d="M80 250 Q140 180 200 250 T320 250 T440 250 T560 250 T680 250 L720 250" fill="none" stroke="#71717a" stroke-width="1.5"/>
+  <path d="M80 250 Q140 215 200 250 T320 250 T440 250 T560 250 T680 250 L720 250" fill="none" stroke="#c2410c" stroke-width="1.5" stroke-opacity="0.8"/>
+  <line x1="80" y1="390" x2="720" y2="390" stroke="#18181b" stroke-width="1.5"/>
+</svg>
