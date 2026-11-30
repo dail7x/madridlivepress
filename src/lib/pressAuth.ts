@@ -225,6 +225,19 @@ function getEnv(key: string): string {
   return (process.env[key] ?? (import.meta as any).env?.[key] ?? '').toString().trim();
 }
 
+export function getPublicOrigin(request: Request, fallbackUrl: URL): string {
+  const configured = getEnv('PUBLIC_SITE_URL') || getEnv('SITE_URL');
+  if (configured) return configured.replace(/\/$/, '');
+
+  const forwardedHost = request.headers.get('x-forwarded-host') || request.headers.get('host');
+  const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
+  if (forwardedHost && !forwardedHost.startsWith('localhost') && !forwardedHost.startsWith('127.0.0.1')) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  return fallbackUrl.origin;
+}
+
 function getSmtpTransporter() {
   const host = getEnv('SMTP_HOST');
   const port = Number(getEnv('SMTP_PORT') || '465');
