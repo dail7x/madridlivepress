@@ -252,23 +252,24 @@ function detectBlockAlignment(block: TextBlock, pageWidth: number): BlockAlignme
   );
   if (allCentered) {
     if (block.lines.length > 1) {
-      // Multi-line centered blocks have varying x when line widths differ, or large left/right margin
+      // Multi-line centered blocks have varying left-x when line widths differ; justified/left blocks share the same left-x
       const avgX = block.lines.reduce((s, l) => s + l.x, 0) / block.lines.length;
-      if (avgX > 72 || block.lines.some((l) => Math.abs(l.x - avgX) > 4)) {
+      if (block.lines.some((l) => Math.abs(l.x - avgX) > 6)) {
         return 'center';
       }
-    } else if (block.lines[0].x > 85) {
+    } else if (block.lines[0].x > 95) {
       return 'center';
     }
   }
 
-  // Justified: >= 2 lines, and non-last lines reach close to the block's right edge
+  // Justified: >= 2 lines, and most non-last lines reach close to the block's right edge
   if (block.lines.length >= 2) {
     const rightEdge = Math.max(...block.lines.map((l) => l.x + l.width));
     const nonLast = block.lines.slice(0, -1);
-    const alignedRight = nonLast.every((l) => Math.abs(l.x + l.width - rightEdge) <= 14);
-    const alignedLeft = nonLast.every((l) => Math.abs(l.x - block.x) <= 8);
-    if (alignedRight && alignedLeft && block.maxWidth > pageWidth * 0.35) {
+    const rightAlignedCount = nonLast.filter((l) => Math.abs(l.x + l.width - rightEdge) <= 18).length;
+    const alignedRight = rightAlignedCount >= Math.ceil(nonLast.length * 0.65);
+    const alignedLeft = nonLast.every((l) => Math.abs(l.x - block.x) <= 10);
+    if (alignedRight && alignedLeft && block.maxWidth > pageWidth * 0.25) {
       return 'justify';
     }
   }
@@ -314,7 +315,21 @@ function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[]
         current.yBottom = line.y;
         current.x = Math.min(current.x, line.x);
         current.maxWidth = Math.max(current.maxWidth, line.width);
-        currentRuns.push({ text: ' ', bold: false, italic: false }, ...line.runs);
+        const lastPrevRun = currentRuns[currentRuns.length - 1];
+        const firstNextRun = line.runs[0];
+        const sameStyleJoin =
+          lastPrevRun &&
+          firstNextRun &&
+          lastPrevRun.bold === firstNextRun.bold &&
+          lastPrevRun.italic === firstNextRun.italic;
+        currentRuns.push(
+          {
+            text: ' ',
+            bold: sameStyleJoin ? lastPrevRun.bold : false,
+            italic: sameStyleJoin ? lastPrevRun.italic : false,
+          },
+          ...line.runs
+        );
         current.lineHeight =
           current.lines.length > 1
             ? (current.yTop - current.yBottom) / (current.lines.length - 1)
@@ -470,10 +485,17 @@ interface StyledWord {
 }
 
 function parseMarkupToWords(markup: string): StyledWord[] {
-  const tokens = markup.split(/(<\/?(?:b|i)>)/gi);
+  // Ensure space after comma/semicolon before letters and between adjacent tags if LLM omitted it
+  const normalizedMarkup = markup
+    .replace(/(<\/(?:b|i)>)(<(?:b|i)>)/gi, '$1 $2')
+    .replace(/([,;:])(<\/?(?:b|i)>)?([A-Za-zÀ-ÿ])/g, '$1$2 $3')
+    .replace(/(^|\s)([«"])\s+/g, '$1$2')
+    .replace(/\s+([»"])(?=\s|[,.;:!?]|$)/g, '$1');
+  const tokens = normalizedMarkup.split(/(<\/?(?:b|i)>)/gi);
   let bold = false;
   let italic = false;
   const words: StyledWord[] = [];
+  let attachNext = false;
 
   for (const tok of tokens) {
     const low = tok.toLowerCase();
@@ -484,14 +506,20 @@ function parseMarkupToWords(markup: string): StyledWord[] {
     else if (tok) {
       const clean = sanitizeForWinAnsi(tok);
       const hasLeadingSpace = /^\s/.test(clean);
+      const hasTrailingSpace = /\s$/.test(clean);
       const parts = clean.split(/\s+/).filter(Boolean);
       for (let pi = 0; pi < parts.length; pi++) {
         const w = parts[pi];
-        if (pi === 0 && !hasLeadingSpace && /^[,.;:!?)\]]+$/.test(w) && words.length > 0) {
+        if (pi === 0 && !hasLeadingSpace && (/^[,.;:!?)\]]+$/.test(w) || attachNext) && words.length > 0) {
           words[words.length - 1].word += w;
+          attachNext = false;
         } else {
           words.push({ word: w, bold, italic });
+          attachNext = false;
         }
+      }
+      if (!hasTrailingSpace && parts.length > 0 && /^[(\[]+$/.test(parts[parts.length - 1])) {
+        attachNext = true;
       }
     }
   }
@@ -582,14 +610,14 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
     const spanishMarkups = blocks.map((b) => b.markupText);
     const englishMarkups = await translateBlocksBatch(spanishMarkups);
 
-    // 1. Cover only the original Spanish text line boxes (preserving logos, headers, inline images)
+    // 1. Cover only the original Spanish text line boxes (preserving logos, headers, box borders, inline images)
     for (const block of blocks) {
       for (const line of block.lines) {
         pdfLibPage.drawRectangle({
-          x: Math.max(0, line.x - 1.5),
-          y: Math.max(0, line.y - Math.max(2.5, line.fontSize * 0.25)),
-          width: line.width + 3,
-          height: line.fontSize * 1.25 + 2,
+          x: Math.max(0, line.x - 1),
+          y: Math.max(0, line.y - Math.max(2, line.fontSize * 0.22)),
+          width: line.width + 2,
+          height: line.fontSize * 1.05 + 1.5,
           color: rgb(1, 1, 1),
         });
       }
@@ -602,9 +630,10 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
       const styledWords = parseMarkupToWords(translatedMarkup);
       if (styledWords.length === 0) continue;
 
+      const rightEdge = Math.max(...block.lines.map((l) => l.x + l.width));
       const availableWidth =
         block.alignment === 'justify'
-          ? block.maxWidth
+          ? Math.max(block.maxWidth, rightEdge - block.x)
           : Math.max(block.maxWidth + 6, Math.min(pageWidth - block.x - 40, block.maxWidth * 1.12));
       const availableHeight = Math.max(block.fontSize * 1.3, block.yTop - block.yBottom + block.fontSize * 1.4);
 
@@ -635,9 +664,8 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
         if (block.alignment === 'justify' && !isLastLine && lineWords.length > 1) {
           const extra = availableWidth - wordsOnlyWidth;
           const justifiedGap = extra / (lineWords.length - 1);
-          // Only justify if the gap is reasonable (avoid giant river gaps)
-          if (justifiedGap >= spaceW * 0.85 && justifiedGap <= spaceW * 2.3) {
-            wordGap = justifiedGap;
+          if (justifiedGap >= spaceW * 0.75) {
+            wordGap = Math.min(justifiedGap, spaceW * 6.5);
           }
         }
 
@@ -654,7 +682,11 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
             font,
             color: rgb(0.08, 0.08, 0.09),
           });
-          cursorX += font.widthOfTextAtSize(w.word, fontSize) + wordGap;
+          const effectiveGap =
+            wordGap === spaceW && w.bold
+              ? Math.max(wordGap, font.widthOfTextAtSize(' ', fontSize) * (w.word === w.word.toUpperCase() ? 1.2 : 1.05))
+              : wordGap;
+          cursorX += font.widthOfTextAtSize(w.word, fontSize) + effectiveGap;
         }
       }
     }
