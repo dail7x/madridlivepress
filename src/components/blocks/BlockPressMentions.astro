@@ -6,26 +6,66 @@ import {
   formatCoberturaFecha,
   type CoberturaItem,
 } from '@/data/cobertura';
+import { getClippings, isPreviewRequest } from '@/lib/directus';
+import { directusAttr } from '@/lib/visualEditing';
 
 interface Props {
   lang?: 'es' | 'en';
   /**
    * Portada: solo las N menciones más recientes.
-   * Sin límite, la página de cobertura lista las 37 agrupadas por mes.
+   * Sin límite, la página de cobertura lista las piezas agrupadas por mes.
    */
   limit?: number;
 }
 
 const { lang = 'es', limit } = Astro.props;
 const isEn = lang === 'en';
-const isPreview = typeof limit === 'number';
-const mentions: CoberturaItem[] = isPreview ? coberturaReciente(limit) : [];
-const groups = isPreview ? [] : coberturaAgrupada(lang);
+const isPreview = isPreviewRequest(Astro.url, Astro.cookies);
+const cmsClippings = await getClippings(isPreview);
+
+const MONTH_NAMES = isEn
+  ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  : ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+type MentionWithId = CoberturaItem & { id?: number };
+
+const allCmsMentions: MentionWithId[] = cmsClippings.map((c) => ({
+  id: c.id,
+  medio: c.medio,
+  titular: (isEn ? c.titular_en : c.titular) || c.titular,
+  fecha: c.fecha,
+  url: c.url,
+  origen: c.origen || undefined,
+}));
+
+const totalCount = allCmsMentions.length > 0 ? allCmsMentions.length : COBERTURA_TOTAL;
+const isPreviewMode = typeof limit === 'number';
+const mentions: MentionWithId[] = isPreviewMode
+  ? (allCmsMentions.length > 0 ? allCmsMentions.slice(0, limit) : coberturaReciente(limit))
+  : [];
+
+const groups: Array<{ label: string; items: MentionWithId[] }> = isPreviewMode
+  ? []
+  : allCmsMentions.length > 0
+    ? (() => {
+        const map = new Map<string, { label: string; items: MentionWithId[] }>();
+        for (const item of allCmsMentions) {
+          const ym = (item.fecha || '').slice(0, 7);
+          const [y, m] = ym.split('-');
+          const mIdx = Number(m) - 1;
+          const label = y && mIdx >= 0 && mIdx < 12 ? `${MONTH_NAMES[mIdx]} ${y}` : ym || '2026';
+          if (!map.has(ym)) map.set(ym, { label, items: [] });
+          map.get(ym)!.items.push(item);
+        }
+        return Array.from(map.values());
+      })()
+    : coberturaAgrupada(lang);
+
 const archiveHref = isEn ? '/en/coverage' : '/cobertura';
 const noteLabel = isEn ? 'View note' : 'Ver nota';
 ---
 
-{isPreview ? (
+{isPreviewMode ? (
   <section class="w-full bg-paper border-b border-zinc-200 py-12 md:py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-zinc-200">
@@ -55,7 +95,10 @@ const noteLabel = isEn ? 'View note' : 'Ver nota';
                 <span class="font-bold text-zinc-950 px-2 py-0.5 bg-canvas border border-zinc-200">{m.medio}</span>
                 <time datetime={m.fecha}>{formatCoberturaFecha(m.fecha, lang)}</time>
               </div>
-              <h3 class="font-display text-base font-bold text-zinc-950 group-hover:text-vermilion transition-colors leading-snug">
+              <h3
+                class="font-display text-base font-bold text-zinc-950 group-hover:text-vermilion transition-colors leading-snug"
+                data-directus={directusAttr('clippings_prensa', m.id, isEn ? 'titular_en' : 'titular')}
+              >
                 <a href={m.url} target="_blank" rel="noopener noreferrer">
                   {m.titular}
                 </a>
@@ -83,8 +126,8 @@ const noteLabel = isEn ? 'View note' : 'Ver nota';
   <div class="space-y-10">
     <p class="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
       {isEn
-        ? `${COBERTURA_TOTAL} pieces from 2026, newest first`
-        : `${COBERTURA_TOTAL} piezas de 2026, de la más reciente a la más antigua`}
+        ? `${totalCount} pieces from 2026, newest first`
+        : `${totalCount} piezas de 2026, de la más reciente a la más antigua`}
     </p>
 
     {groups.map((group) => (

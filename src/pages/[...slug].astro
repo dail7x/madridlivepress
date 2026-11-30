@@ -2,14 +2,15 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import BlockRenderer from '@/components/blocks/BlockRenderer.astro';
-import { getPageBySlug, getAssetUrl } from '@/lib/directus';
+import { getPageBySlug, getAssetUrl, isPreviewRequest } from '@/lib/directus';
 import { directusPageAttr } from '@/lib/visualEditing';
 
 export const prerender = false;
 
+const isPreview = isPreviewRequest(Astro.url, Astro.cookies);
 const rawSlug = Astro.params.slug || '';
 const lookupSlug = `/${rawSlug.replace(/^\/+|\/+$/g, '')}`;
-const page = await getPageBySlug(lookupSlug);
+const page = await getPageBySlug(lookupSlug, isPreview);
 
 if (!page) {
   return new Response(null, { status: 404, statusText: 'Not Found' });

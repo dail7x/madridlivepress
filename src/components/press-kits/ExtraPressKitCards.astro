@@ -1,6 +1,8 @@
 ---
 import { CAMPANAS } from '@/data/estudios';
 import { association } from '@/lib/contacts';
+import { getAssetUrl, getPressKits, isPreviewRequest } from '@/lib/directus';
+import { directusAttr } from '@/lib/visualEditing';
 
 interface Props {
   lang?: 'es' | 'en';
@@ -9,6 +11,8 @@ interface Props {
 
 const { lang = 'es', isAuthed = false } = Astro.props;
 const isEn = lang === 'en';
+const isPreview = isPreviewRequest(Astro.url, Astro.cookies);
+const cmsKits = await getPressKits(isPreview);
 
 const CAMPAIGN_ASSETS: Record<string, { thumb: string; fitClass: string }> = {
   'Recicla la noche': {
@@ -25,13 +29,34 @@ const CAMPAIGN_ASSETS: Record<string, { thumb: string; fitClass: string }> = {
   },
 };
 
-const cards = [
+const cards =
+  cmsKits.length > 0
+    ? cmsKits.map((k) => {
+        const title = (isEn ? k.titulo_en : k.titulo) || k.titulo;
+        const zipUrl = k.archivo_zip ? getAssetUrl(k.archivo_zip) : null;
+        return {
+          id: k.id,
+          type: k.tipo || 'campana',
+          badge: (isEn ? k.badge_en : k.badge) || k.badge || 'PRESS KIT',
+          meta: (isEn ? k.meta_en : k.meta) || k.meta || '',
+          title,
+          description: (isEn ? k.descripcion_en : k.descripcion) || k.descripcion || '',
+          thumb: k.imagen_url || '/images/press-kits/campana-recicla-la-noche.jpg',
+          fitClass: k.fit_mode === 'contain' ? 'object-contain object-center bg-white p-2' : 'object-cover object-center',
+          href: k.url_externa || 'https://nochemadrid.org/',
+          linkLabel: (isEn ? k.link_label_en : k.link_label) || (isEn ? 'View campaign' : 'Ver campaña'),
+          zipUrl,
+          subject: encodeURIComponent(`Solicitud Press Kit: ${title}`),
+        };
+      })
+    : [
   ...CAMPANAS.filter((item) => item.kind === 'Campaña').map((item) => {
     const asset = CAMPAIGN_ASSETS[item.title] || {
       thumb: '/images/press-kits/campana-recicla-la-noche.jpg',
       fitClass: 'object-cover object-center',
     };
     return {
+      id: undefined as number | undefined,
       type: 'campana',
       badge: isEn ? 'CAMPAIGN · PRESS KIT' : 'CAMPAÑA · PRESS KIT',
       meta: isEn ? 'OFFICIAL CAMPAIGN' : 'CAMPAÑA OFICIAL',
@@ -43,10 +68,12 @@ const cards = [
       fitClass: asset.fitClass,
       href: item.href,
       linkLabel: isEn ? 'View campaign' : 'Ver campaña',
+      zipUrl: null as string | null,
       subject: encodeURIComponent(`Solicitud Press Kit: ${item.title}`),
     };
   }),
   {
+    id: undefined as number | undefined,
     type: 'fototeca',
     badge: isEn ? 'PHOTO ARCHIVE · AWARDS' : 'FOTOTECA · PREMIOS NOCHE MADRID',
     meta: isEn ? 'HIGH-RES PHOTOGRAPHY' : 'FOTOGRAFÍA EDITORIAL',
@@ -58,9 +85,11 @@ const cards = [
     fitClass: 'object-cover object-center',
     href: 'https://nochemadrid.org/',
     linkLabel: isEn ? 'Official website' : 'Web oficial',
+    zipUrl: null as string | null,
     subject: encodeURIComponent('Solicitud Fototeca: Premios Noche Madrid'),
   },
   {
+    id: undefined as number | undefined,
     type: 'logos',
     badge: isEn ? 'INSTITUTIONAL · BRANDING' : 'INSTITUCIONAL · IMAGEN CORPORATIVA',
     meta: isEn ? 'CORPORATE IDENTITY' : 'IDENTIDAD VISUAL',
@@ -72,6 +101,7 @@ const cards = [
     fitClass: 'object-cover object-center',
     href: 'https://nochemadrid.org/',
     linkLabel: isEn ? 'Official website' : 'Web oficial',
+    zipUrl: null as string | null,
     subject: encodeURIComponent('Solicitud Press Kit: Imagen Corporativa Noche Madrid'),
   },
 ];
@@ -101,10 +131,16 @@ const cards = [
         <span class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 block">
           {card.meta}
         </span>
-        <h3 class="font-display text-lg font-bold text-zinc-950 group-hover:text-vermilion transition-colors leading-snug">
+        <h3
+          class="font-display text-lg font-bold text-zinc-950 group-hover:text-vermilion transition-colors leading-snug"
+          data-directus={directusAttr('press_kits', card.id, isEn ? 'titulo_en' : 'titulo')}
+        >
           {card.title}
         </h3>
-        <p class="font-sans text-xs text-zinc-600 leading-relaxed">
+        <p
+          class="font-sans text-xs text-zinc-600 leading-relaxed"
+          data-directus={directusAttr('press_kits', card.id, isEn ? 'descripcion_en' : 'descripcion')}
+        >
           {card.description}
         </p>
       </div>

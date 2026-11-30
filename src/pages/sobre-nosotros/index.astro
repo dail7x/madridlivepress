@@ -2,12 +2,13 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import { association, pressOffice } from '@/lib/contacts';
-import { getPageBySlug } from '@/lib/directus';
+import { getPageBySlug, isPreviewRequest } from '@/lib/directus';
 import { directusPageAttr } from '@/lib/visualEditing';
 
 export const prerender = false;
 
-const page = await getPageBySlug('/sobre-nosotros');
+const isPreview = isPreviewRequest(Astro.url, Astro.cookies);
+const page = await getPageBySlug('/sobre-nosotros', isPreview);
 const cmsKicker = page?.kicker?.trim();
 const cmsContenido = page?.contenido?.trim();
 ---
