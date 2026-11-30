@@ -34,6 +34,7 @@ const cards =
     ? cmsKits.map((k) => {
         const title = (isEn ? k.titulo_en : k.titulo) || k.titulo;
         const zipUrl = k.archivo_zip ? getAssetUrl(k.archivo_zip) : null;
+        const imgUrl = k.imagen ? getAssetUrl(k.imagen) : (k.imagen_url || '/images/press-kits/campana-recicla-la-noche.jpg');
         return {
           id: k.id,
           type: k.tipo || 'campana',
@@ -41,7 +42,7 @@ const cards =
           meta: (isEn ? k.meta_en : k.meta) || k.meta || '',
           title,
           description: (isEn ? k.descripcion_en : k.descripcion) || k.descripcion || '',
-          thumb: k.imagen_url || '/images/press-kits/campana-recicla-la-noche.jpg',
+          thumb: imgUrl,
           fitClass: k.fit_mode === 'contain' ? 'object-contain object-center bg-white p-2' : 'object-cover object-center',
           href: k.url_externa || 'https://nochemadrid.org/',
           linkLabel: (isEn ? k.link_label_en : k.link_label) || (isEn ? 'View campaign' : 'Ver campaña'),
