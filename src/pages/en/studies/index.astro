@@ -2,13 +2,16 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import EstudiosCatalog from '@/components/estudios/EstudiosCatalog.astro';
+import PressPassModal from '@/components/ui/PressPassModal.astro';
 
 export const prerender = false;
+
+const isAuthed = !!Astro.locals.pressUser;
 ---
 
 <Layout
-  title="Studies and campaigns | Noche Madrid Press"
-  description="Nightlife campaigns, projects and studies published by Noche Madrid, with the original links and PDFs."
+  title="Studies and reports | Noche Madrid Press"
+  description="Nightlife studies, reports and balances published by Noche Madrid, with official PDF downloads."
   lang="en"
   alternateUrlEs="/estudios"
   alternateUrlEn="/en/studies"
@@ -16,10 +19,11 @@ export const prerender = false;
   <div class="w-full bg-paper pb-16">
     <WireframeHeader
       title="STUDIES"
-      subtitle="Campaigns, projects and studies on nightlife and shows, with the link or PDF published by Noche Madrid."
+      subtitle="Studies, reports and balances on nightlife and shows published by Noche Madrid in official PDF format."
       badge="OFFICIAL SOURCE"
       updatedTime="NOCHEMADRID.ORG"
     />
-    <EstudiosCatalog lang="en" />
+    <EstudiosCatalog lang="en" isAuthed={isAuthed} />
   </div>
+  <PressPassModal lang="en" />
 </Layout>

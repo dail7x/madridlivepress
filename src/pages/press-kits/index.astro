@@ -2,7 +2,7 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
-import CampaignsPressKitsSection from '@/components/press-kits/CampaignsPressKitsSection.astro';
+import ExtraPressKitCards from '@/components/press-kits/ExtraPressKitCards.astro';
 import { directus, getAssetUrl } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { RecursoPrensa } from '@/lib/directus';
@@ -90,15 +90,18 @@ const DEFAULT_KIT_THUMBS = [
       )}
     </div>
 
-    <!-- Campaigns, Projects & Press Kit Cards -->
-    <CampaignsPressKitsSection lang="es" />
-
     <!-- Filter Control Bar -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-b border-zinc-200">
       <div class="flex items-center justify-between gap-4 flex-wrap">
         <div class="flex items-center gap-2 sm:gap-3 flex-wrap font-mono text-xs" id="kitTypeFilters">
           <button type="button" class="kit-btn px-3 py-1.5 border border-zinc-950 bg-zinc-950 text-white font-bold is-active" data-type="all">
             TODOS LOS RECURSOS
+          </button>
+          <button type="button" class="kit-btn px-3 py-1.5 border border-zinc-200 bg-paper text-zinc-700 hover:border-zinc-950" data-type="campana">
+            CAMPAÑAS
+          </button>
+          <button type="button" class="kit-btn px-3 py-1.5 border border-zinc-200 bg-paper text-zinc-700 hover:border-zinc-950" data-type="fototeca">
+            FOTOTECA
           </button>
           <button type="button" class="kit-btn px-3 py-1.5 border border-zinc-200 bg-paper text-zinc-700 hover:border-zinc-950" data-type="foto">
             FOTOGRAFÍA ALTA RESOLUCIÓN
@@ -123,6 +126,7 @@ const DEFAULT_KIT_THUMBS = [
     <!-- Press Kits Grid -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div id="kitsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <ExtraPressKitCards lang="es" isAuthed={isAuthed} />
         {recursos.map((kit, index) => {
           const thumb = kit.miniatura
             ? getAssetUrl(kit.miniatura, { width: 600, height: 400, format: 'webp' })

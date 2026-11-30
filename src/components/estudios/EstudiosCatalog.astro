@@ -3,11 +3,21 @@ import { COLABORACIONES, ESTUDIOS_INTRO, ESTUDIOS_PDF, ESTUDIOS_SOURCE } from '@
 
 interface Props {
   lang?: 'es' | 'en';
+  isAuthed?: boolean;
 }
 
-const { lang = 'es' } = Astro.props;
+const { lang = 'es', isAuthed = false } = Astro.props;
 const isEn = lang === 'en';
 const intro = isEn ? ESTUDIOS_INTRO.en : ESTUDIOS_INTRO.es;
+
+const DEFAULT_STUDY_THUMBS = [
+  'https://images.unsplash.com/photo-1514306191717-452ec28c7814?q=80&w=800&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?q=80&w=800&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=800&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?q=80&w=800&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1574391884720-bbc3740c59d1?q=80&w=800&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=80&w=800&auto=format&fit=crop',
+];
 
 const kindLabel = (kind: string) => {
   if (!isEn) return kind;
@@ -57,22 +67,61 @@ const kindLabel = (kind: string) => {
           : 'Archivos PDF enlazados en el bloque «Estudios y balances» de la página de origen. Los títulos se reproducen tal como están publicados.'}
       </p>
     </div>
-    <ul class="divide-y divide-zinc-200 border-y border-zinc-200">
-      {ESTUDIOS_PDF.map((item) => (
-        <li class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center py-4">
-          <span class="sm:col-span-2 font-mono text-[11px] uppercase tracking-wider text-zinc-500">PDF</span>
-          <span class="sm:col-span-7 font-display text-sm sm:text-base font-semibold text-zinc-950 leading-snug">{item.title}</span>
-          <a
-            href={encodeURI(item.href)}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="sm:col-span-3 sm:text-right font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:text-vermilion"
-          >
-            {isEn ? 'Download PDF' : 'Descargar PDF'} ↓
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+      {ESTUDIOS_PDF.map((item, index) => {
+        const thumb = DEFAULT_STUDY_THUMBS[index % DEFAULT_STUDY_THUMBS.length];
+        return (
+          <article class="group border border-zinc-200 bg-paper hover:border-zinc-950 transition-all flex flex-col justify-between">
+            <div class="relative aspect-[16/10] overflow-hidden bg-zinc-100 border-b border-zinc-200">
+              <img
+                src={thumb}
+                alt={item.title}
+                class="w-full h-full object-cover filter contrast-105 group-hover:scale-105 transition-transform duration-500"
+                loading="lazy"
+              />
+              <div class="absolute top-3 left-3 bg-paper/95 backdrop-blur-sm border border-zinc-200 font-mono text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider text-zinc-950">
+                PDF · NOCHE MADRID
+              </div>
+            </div>
+
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+              <div class="space-y-2">
+                <span class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 block">
+                  {isEn ? 'OFFICIAL STUDY / REPORT' : 'ESTUDIO / INFORME OFICIAL'}
+                </span>
+                <h3 class="font-display text-base sm:text-lg font-bold text-zinc-950 group-hover:text-vermilion transition-colors leading-snug">
+                  {item.title}
+                </h3>
+              </div>
+
+              <div class="pt-4 border-t border-zinc-100">
+                {isAuthed ? (
+                  <a
+                    href={encodeURI(item.href)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-3 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
+                  >
+                    <span>{isEn ? 'Download PDF' : 'Descargar PDF'}</span>
+                    <span>↓</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    data-require-press-pass="true"
+                    class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-3 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
+                  >
+                    <span>{isEn ? 'Download (Press Pass)' : 'Descargar (Requiere Pase)'}</span>
+                    <span class="text-vermilion font-bold">🔒</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
   </section>
 
   <section class="space-y-4">
@@ -82,8 +131,8 @@ const kindLabel = (kind: string) => {
       </h2>
       <p class="font-sans text-sm text-zinc-600 max-w-3xl">
         {isEn
-          ? 'Noche Madrid also takes part in campaigns of organisations it collaborates with. The source page shows logos without a caption: the label below comes from the published link.'
-          : 'Noche Madrid también participa en campañas de otras organizaciones con las que colabora. En la página de origen aparecen como logotipos sin pie de foto: el nombre de abajo sale del enlace publicado.'}
+          ? 'Noche Madrid also takes part in campaigns of organisations it collaborates with.'
+          : 'Noche Madrid también participa en campañas de otras organizaciones con las que colabora.'}
       </p>
     </div>
     <ul class="divide-y divide-zinc-200 border-y border-zinc-200">

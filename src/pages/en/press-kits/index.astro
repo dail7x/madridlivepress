@@ -2,7 +2,7 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
-import CampaignsPressKitsSection from '@/components/press-kits/CampaignsPressKitsSection.astro';
+import ExtraPressKitCards from '@/components/press-kits/ExtraPressKitCards.astro';
 import { directus, getAssetUrl } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { RecursoPrensa } from '@/lib/directus';
@@ -90,11 +90,9 @@ const DEFAULT_KIT_THUMBS = [
       )}
     </div>
 
-    <!-- Campaigns, Projects & Press Kit Cards -->
-    <CampaignsPressKitsSection lang="en" />
-
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ExtraPressKitCards lang="en" isAuthed={isAuthed} />
         {recursos.map((kit, index) => {
           const thumb = kit.miniatura
             ? getAssetUrl(kit.miniatura, { width: 600, height: 400, format: 'webp' })

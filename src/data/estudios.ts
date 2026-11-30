@@ -15,17 +15,17 @@ export const ESTUDIOS_SOURCE = {
 
 export const ESTUDIOS_INTRO = {
   es: {
-    kicker: 'Campañas dirigidas a la dinamización del sector y la promoción turística.',
+    kicker: 'Estudios, informes y balances sobre el impacto turístico, económico y social del ocio nocturno.',
     paragraphs: [
-      'El reconocimiento de la importancia del ocio nocturno como generador de tendencias de consumo está cada vez más presente en los acuerdos de colaboración que Noche Madrid ha suscrito con el Ayuntamiento de Madrid, la Comunidad de Madrid y también con marcas y proveedores.',
-      'Gracias a estos proyectos se impulsa una movilidad responsable, la participación en Fitur para reivindicar la importancia turística del ocio nocturno, la celebración de la Gala anual de Navidad y la convocatoria de los Premios Recicla la Noche, entre otras iniciativas que mantienen de actualidad las propuestas del sector recreativo.',
+      'Recopilación de estudios sectoriales, encuestas de consumo turístico e informes sociológicos publicados por Noche Madrid en colaboración con instituciones, universidades y entidades del sector.',
+      'Cada documento está disponible para su consulta y descarga directa en formato PDF oficial para medios de comunicación e investigadores acreditados.',
     ],
   },
   en: {
-    kicker: 'Campaigns aimed at energising the sector and promoting tourism.',
+    kicker: 'Studies, reports and balances on the tourism, economic and social impact of nightlife.',
     paragraphs: [
-      'Recognition of nightlife as a source of consumption trends is increasingly present in the collaboration agreements Noche Madrid has signed with Madrid City Council, the Community of Madrid, and also with brands and suppliers.',
-      'These projects support responsible mobility, participation in Fitur to assert the tourist importance of nightlife, the annual Christmas Gala, and the Recicla la Noche awards, among other initiatives that keep the recreational sector’s proposals current.',
+      'A compilation of sector studies, tourism consumption surveys and sociological reports published by Noche Madrid in collaboration with institutions, universities and industry bodies.',
+      'Each document is available for consultation and direct download in official PDF format for accredited media and researchers.',
     ],
   },
 };
@@ -58,12 +58,9 @@ export const CAMPANAS: EstudioLink[] = [
  * publica un título junto a cada logo: el nombre sale del propio enlace.
  */
 export const COLABORACIONES: EstudioLink[] = [
-  { kind: 'Colaboración', title: 'Turismo Madrid', href: 'https://turismomadrid.es/es/', format: 'web' },
   { kind: 'Colaboración', title: 'Todo está en Madrid', href: 'https://todoestaenmadrid.com/', format: 'web' },
-  { kind: 'Colaboración', title: 'carnejovenmadrid.com', href: 'https://carnejovenmadrid.com/', format: 'web' },
+  { kind: 'Colaboración', title: 'Carné Joven Madrid', href: 'https://carnejovenmadrid.com/', format: 'web' },
   { kind: 'Colaboración', title: 'Haz latir el corazón de Madrid', href: 'https://nochemadrid.org/lanzamiento-campana-haz-latir-el-corazon-de-madrid/', format: 'web' },
-  { kind: 'Colaboración', title: 'volveremossituvuelves.com', href: 'https://volveremossituvuelves.com/', format: 'web' },
-  { kind: 'Colaboración', title: 'Plan de viabilidad', href: 'https://planviabilidad.nochemadrid.org/', format: 'web' },
   { kind: 'Colaboración', title: 'España de Noche', href: 'https://nochemadrid.org/espana-de-noche/', format: 'web' },
   {
     kind: 'Colaboración',
