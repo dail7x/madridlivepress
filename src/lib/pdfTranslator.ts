@@ -1,5 +1,6 @@
-import PDFDocument from 'pdfkit';
-import { extractText, getDocumentProxy } from 'unpdf';
+import PDFDocumentKit from 'pdfkit';
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
+import { getDocumentProxy } from 'unpdf';
 import { pressOffice } from '@/lib/contacts';
 
 const DIRECTUS_URL = (process.env.DIRECTUS_URL || 'https://mlpdirectus.116.203.118.1.sslip.io').replace(/\/$/, '');
@@ -29,7 +30,7 @@ export interface PdfTranslationInput {
 export interface PdfTranslationResult {
   archivo_pdf_en: string;
   filename: string;
-  extractedFromPdf: boolean;
+  preservedOriginalLayout: boolean;
 }
 
 function getFileId(file: string | { id: string } | null | undefined): string | null {
@@ -48,122 +49,175 @@ function slugify(text: string): string {
     .replace(/[\s-]+/g, '-');
 }
 
-function decodeHtmlEntities(text: string): string {
+function sanitizeForWinAnsi(text: string): string {
   return text
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&mdash;/gi, '—')
-    .replace(/&ndash;/gi, '–')
-    .replace(/&ldquo;|&rdquo;/gi, '"')
-    .replace(/&lsquo;|&rsquo;/gi, "'")
-    .replace(/&hellip;/gi, '...')
-    .replace(/&euro;/gi, '€')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
+    .replace(/\u200B|\uFEFF/g, '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2026/g, '...')
+    .replace(/\u2212/g, '-')
+    // Replace unsupported characters outside Latin-1/WinAnsi safe range with space or ASCII
+    .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF\u20AC\u2013\u2014\u2022]/g, ' ');
 }
 
-interface TextBlock {
-  type: 'heading' | 'quote' | 'list' | 'paragraph';
+interface RawTextItem {
+  x: number;
+  y: number;
+  width: number;
+  fontSize: number;
+  isBold: boolean;
+  str: string;
+}
+
+interface TextLine {
+  x: number;
+  y: number;
+  width: number;
+  fontSize: number;
+  isBold: boolean;
   text: string;
 }
 
-function htmlToBlocks(html: string): TextBlock[] {
-  if (!html) return [];
+interface TextBlock {
+  x: number;
+  yTop: number;
+  yBottom: number;
+  maxWidth: number;
+  fontSize: number;
+  lineHeight: number;
+  isBold: boolean;
+  centered: boolean;
+  text: string;
+  lines: TextLine[];
+}
 
-  const normalized = html
-    .replace(/\r\n/g, '\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|h1|h2|h3|h4|h5|h6|blockquote|li|tr)>/gi, '</$1>\n');
-
-  const blocks: TextBlock[] = [];
-  const blockRegex = /<(h[1-6]|blockquote|li|p)[^>]*>([\s\S]*?)<\/\1>/gi;
-  let match: RegExpExecArray | null;
-  let lastIndex = 0;
-
-  while ((match = blockRegex.exec(normalized)) !== null) {
-    const tag = match[1].toLowerCase();
-    const rawInner = match[2].replace(/<[^>]+>/g, ' ');
-    const clean = decodeHtmlEntities(rawInner).replace(/\s+/g, ' ').trim();
-    if (clean) {
-      if (tag.startsWith('h')) blocks.push({ type: 'heading', text: clean });
-      else if (tag === 'blockquote') blocks.push({ type: 'quote', text: clean });
-      else if (tag === 'li') blocks.push({ type: 'list', text: clean });
-      else blocks.push({ type: 'paragraph', text: clean });
-    }
-    lastIndex = blockRegex.lastIndex;
+function buildLinesFromItems(items: any[], styles: Record<string, any>): TextLine[] {
+  const raw: RawTextItem[] = [];
+  for (const it of items) {
+    if (!it || typeof it.str !== 'string') continue;
+    const str = it.str;
+    if (!str.trim()) continue;
+    const tr = it.transform || [1, 0, 0, 1, 0, 0];
+    const fontSize = Math.max(6, Math.hypot(tr[2], tr[3]) || it.height || 10);
+    const fontFamily = (styles?.[it.fontName]?.fontFamily || it.fontName || '').toLowerCase();
+    const isBold = fontFamily.includes('bold') || fontFamily.includes('black') || fontFamily.includes('heavy');
+    raw.push({
+      x: tr[4],
+      y: tr[5],
+      width: Math.max(it.width || 0, fontSize * 0.4 * str.length),
+      fontSize,
+      isBold,
+      str,
+    });
   }
 
-  if (blocks.length === 0) {
-    const plain = decodeHtmlEntities(normalized.replace(/<[^>]+>/g, ' '));
-    for (const para of plain.split(/\n{2,}/)) {
-      const clean = para.replace(/\s+/g, ' ').trim();
-      if (clean) blocks.push({ type: 'paragraph', text: clean });
+  // Sort top-to-bottom, then left-to-right
+  raw.sort((a, b) => b.y - a.y || a.x - b.x);
+
+  const lines: TextLine[] = [];
+  for (const item of raw) {
+    const prev = lines[lines.length - 1];
+    if (prev && Math.abs(prev.y - item.y) <= Math.max(3, prev.fontSize * 0.45)) {
+      const gap = item.x - (prev.x + prev.width);
+      const sep = gap > prev.fontSize * 0.15 ? ' ' : '';
+      prev.text = `${prev.text}${sep}${item.str}`;
+      prev.width = Math.max(prev.width, item.x + item.width - prev.x);
+      if (item.fontSize > prev.fontSize) prev.fontSize = item.fontSize;
+      if (item.isBold && prev.text.length < 40) prev.isBold = true;
+    } else {
+      lines.push({
+        x: item.x,
+        y: item.y,
+        width: item.width,
+        fontSize: item.fontSize,
+        isBold: item.isBold,
+        text: item.str.trim(),
+      });
     }
-  } else if (lastIndex < normalized.length) {
-    const tail = decodeHtmlEntities(normalized.slice(lastIndex).replace(/<[^>]+>/g, ' '))
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (tail) blocks.push({ type: 'paragraph', text: tail });
+  }
+
+  for (const l of lines) {
+    l.text = l.text.replace(/\s+/g, ' ').trim();
+  }
+  return lines.filter((l) => l.text.length > 0);
+}
+
+function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[] {
+  const blocks: TextBlock[] = [];
+  let current: TextBlock | null = null;
+
+  for (const line of lines) {
+    const isBullet = /^[•\-–*]\s+/.test(line.text);
+    const isCentered = Math.abs(line.x + line.width / 2 - pageWidth / 2) < 35 && line.width < pageWidth * 0.78;
+
+    if (current) {
+      const prevLine = current.lines[current.lines.length - 1];
+      const yGap = prevLine.y - line.y;
+      const sameFont = Math.abs(current.fontSize - line.fontSize) <= 1.5;
+      const reasonableGap = yGap > 0 && yGap <= current.fontSize * 1.95;
+      const sameColumn = Math.abs(current.x - line.x) <= 22 || (current.centered && isCentered);
+
+      if (!isBullet && sameFont && reasonableGap && sameColumn) {
+        current.lines.push(line);
+        current.yBottom = line.y;
+        current.x = Math.min(current.x, line.x);
+        current.maxWidth = Math.max(current.maxWidth, line.width);
+        current.text = `${current.text} ${line.text}`.replace(/\s+/g, ' ').trim();
+        current.lineHeight =
+          current.lines.length > 1
+            ? (current.yTop - current.yBottom) / (current.lines.length - 1)
+            : current.fontSize * 1.3;
+        continue;
+      }
+    }
+
+    current = {
+      x: line.x,
+      yTop: line.y,
+      yBottom: line.y,
+      maxWidth: line.width,
+      fontSize: line.fontSize,
+      lineHeight: line.fontSize * 1.32,
+      isBold: line.isBold,
+      centered: isCentered,
+      text: line.text,
+      lines: [line],
+    };
+    blocks.push(current);
   }
 
   return blocks;
 }
 
-function extractJson(raw: any): any {
-  if (typeof raw === 'object' && raw !== null) return raw;
+function extractJsonArray(raw: any): string[] | null {
+  if (Array.isArray(raw)) return raw.map((x) => String(x));
   if (typeof raw !== 'string') return null;
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (match) {
-    try {
-      return JSON.parse(match[0]);
-    } catch {
-      return null;
-    }
+  const match = raw.match(/\[[\s\S]*\]/);
+  if (!match) return null;
+  try {
+    const parsed = JSON.parse(match[0]);
+    if (Array.isArray(parsed)) return parsed.map((x) => String(x));
+  } catch {
+    return null;
   }
   return null;
 }
 
-async function extractTextFromDirectusPdf(fileId: string): Promise<string> {
-  const res = await fetch(`${DIRECTUS_URL}/assets/${fileId}`, {
-    headers: { Authorization: `Bearer ${DIRECTUS_TOKEN}` },
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to download Spanish PDF (${fileId}): HTTP ${res.status}`);
-  }
-  const arrayBuffer = await res.arrayBuffer();
-  const pdf = await getDocumentProxy(new Uint8Array(arrayBuffer));
-  const { text } = await extractText(pdf, { mergePages: true });
-  return (text || '').trim();
-}
-
-async function translateTextWithCloudflare(
-  sourceText: string,
-  fallbackTitle: string
-): Promise<{
-  titulo_en: string;
-  bajada_en: string;
-  cuerpo_en: string;
-  puntos_clave_en: string[];
-}> {
+async function translateBlocksBatch(texts: string[]): Promise<string[]> {
+  if (texts.length === 0) return [];
   if (!CF_ACCOUNT_ID || !CF_AI_TOKEN) {
     throw new Error('CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_AI_TOKEN not configured');
   }
 
-  const systemPrompt = `You are a bilingual press editor for Noche Madrid Press.
-Translate the provided Spanish press release PDF text into clean, accurate English.
-Output ONLY a valid JSON object with these exact keys:
-{
-  "titulo_en": "English headline",
-  "bajada_en": "Short 1-2 sentence English lead summary",
-  "cuerpo_en": "<p>Full translated English body in clean HTML paragraphs</p>",
-  "puntos_clave_en": ["Key takeaway 1", "Key takeaway 2"]
-}
-Output raw JSON only, without markdown code fences.`;
-
   const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.1-8b-instruct`;
+  const systemPrompt = `You are a professional bilingual press translator for Noche Madrid Press.
+Translate each Spanish text string in the input JSON array into natural, accurate English.
+Rules:
+- Return ONLY a valid JSON array of strings with the EXACT SAME number of elements (${texts.length}) and in the exact same order.
+- Preserve bullet symbols (•), proper nouns, organization names (Noche Madrid, ASFYDIS, ECO, IFEMA, etc.), dates, and numbers accurately.
+- Keep translations concise so they fit the same PDF layout space.
+- Output raw JSON array only, no markdown fences or commentary.`;
+
   const cfRes = await fetch(cfUrl, {
     method: 'POST',
     headers: {
@@ -173,10 +227,10 @@ Output raw JSON only, without markdown code fences.`;
     body: JSON.stringify({
       messages: [
         { role: 'system', content: systemPrompt },
-        { role: 'user', content: sourceText.slice(0, 12000) },
+        { role: 'user', content: JSON.stringify(texts) },
       ],
-      max_tokens: 2800,
-      temperature: 0.15,
+      max_tokens: 3500,
+      temperature: 0.1,
     }),
   });
 
@@ -187,169 +241,180 @@ Output raw JSON only, without markdown code fences.`;
 
   const cfData = await cfRes.json();
   const rawOutput = cfData.result?.response || cfData.result?.choices?.[0]?.message?.content || '';
-  const parsed = extractJson(rawOutput);
-  if (!parsed || !parsed.cuerpo_en) {
-    throw new Error('Failed to parse English translation JSON from Cloudflare AI');
+  const arr = extractJsonArray(rawOutput);
+  if (arr && arr.length === texts.length) {
+    return arr;
   }
 
-  return {
-    titulo_en: parsed.titulo_en || fallbackTitle,
-    bajada_en: parsed.bajada_en || '',
-    cuerpo_en: parsed.cuerpo_en,
-    puntos_clave_en: Array.isArray(parsed.puntos_clave_en) ? parsed.puntos_clave_en : [],
-  };
+  // Fallback: translate in smaller chunks of 6 if batch length mismatched
+  if (texts.length > 4) {
+    const mid = Math.ceil(texts.length / 2);
+    const left = await translateBlocksBatch(texts.slice(0, mid));
+    const right = await translateBlocksBatch(texts.slice(mid));
+    return [...left, ...right];
+  }
+
+  // Final single-item fallback
+  const out: string[] = [];
+  for (let i = 0; i < texts.length; i++) {
+    if (arr && arr[i]) {
+      out.push(arr[i]);
+      continue;
+    }
+    const singleRes = await fetch(cfUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${CF_AI_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messages: [
+          { role: 'system', content: 'Translate this Spanish press release text to concise English. Output ONLY the translated text.' },
+          { role: 'user', content: texts[i] },
+        ],
+        max_tokens: 800,
+        temperature: 0.1,
+      }),
+    });
+    if (singleRes.ok) {
+      const sj = await singleRes.json();
+      out.push((sj.result?.response || texts[i]).trim());
+    } else {
+      out.push(texts[i]);
+    }
+  }
+  return out;
 }
 
-function buildEnglishPdfBuffer(params: {
+function wrapTextToWidth(text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] {
+  const words = sanitizeForWinAnsi(text).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = words[0];
+
+  for (let i = 1; i < words.length; i++) {
+    const candidate = `${current} ${words[i]}`;
+    if (font.widthOfTextAtSize(candidate, fontSize) <= maxWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
+async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer> {
+  const res = await fetch(`${DIRECTUS_URL}/assets/${sourcePdfId}`, {
+    headers: { Authorization: `Bearer ${DIRECTUS_TOKEN}` },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to download source PDF (${sourcePdfId}): HTTP ${res.status}`);
+  }
+  const rawBuffer = await res.arrayBuffer();
+  const pdfDocBytes = new Uint8Array(rawBuffer.slice(0));
+  const proxyBytes = new Uint8Array(rawBuffer.slice(0));
+
+  const [pdfDoc, pdfProxy] = await Promise.all([
+    PDFDocument.load(pdfDocBytes, { ignoreEncryption: true }),
+    getDocumentProxy(proxyBytes),
+  ]);
+
+  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const pages = pdfDoc.getPages();
+
+  for (let pageIdx = 0; pageIdx < pages.length; pageIdx++) {
+    const pdfLibPage = pages[pageIdx];
+    const { width: pageWidth } = pdfLibPage.getSize();
+    const proxyPage = await pdfProxy.getPage(pageIdx + 1);
+    const textContent = await proxyPage.getTextContent();
+    const lines = buildLinesFromItems(textContent.items as any[], (textContent as any).styles || {});
+    if (lines.length === 0) continue;
+
+    const blocks = groupLinesIntoBlocks(lines, pageWidth);
+    const spanishTexts = blocks.map((b) => b.text);
+    const englishTexts = await translateBlocksBatch(spanishTexts);
+
+    // 1. Cover original Spanish text lines with white boxes (leaving logos/images/headers untouched)
+    for (const block of blocks) {
+      for (const line of block.lines) {
+        pdfLibPage.drawRectangle({
+          x: Math.max(0, line.x - 2),
+          y: Math.max(0, line.y - Math.max(2.5, line.fontSize * 0.25)),
+          width: line.width + 4,
+          height: line.fontSize * 1.25 + 2,
+          color: rgb(1, 1, 1),
+        });
+      }
+    }
+
+    // 2. Draw translated English text into the exact same bounding boxes
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i];
+      const translated = sanitizeForWinAnsi(englishTexts[i] || block.text);
+      const font = block.isBold ? fontBold : fontRegular;
+      const availableWidth = Math.max(block.maxWidth + 8, Math.min(pageWidth - block.x - 40, block.maxWidth * 1.15));
+      const availableHeight = Math.max(block.fontSize * 1.3, block.yTop - block.yBottom + block.fontSize * 1.4);
+
+      let fontSize = block.fontSize;
+      let wrapped = wrapTextToWidth(translated, font, fontSize, availableWidth);
+      let lineHeight = block.lines.length > 1 ? block.lineHeight : fontSize * 1.25;
+
+      // Step down fontSize slightly if English text wraps to more vertical space than original
+      while (wrapped.length * lineHeight > availableHeight + 4 && fontSize > Math.max(6.5, block.fontSize * 0.7)) {
+        fontSize -= 0.5;
+        lineHeight = fontSize * 1.25;
+        wrapped = wrapTextToWidth(translated, font, fontSize, availableWidth);
+      }
+
+      for (let li = 0; li < wrapped.length; li++) {
+        const lineText = wrapped[li];
+        const drawY = block.yTop - li * lineHeight;
+        let drawX = block.x;
+        if (block.centered) {
+          const textW = font.widthOfTextAtSize(lineText, fontSize);
+          drawX = Math.max(20, (pageWidth - textW) / 2);
+        }
+        pdfLibPage.drawText(lineText, {
+          x: drawX,
+          y: drawY,
+          size: fontSize,
+          font,
+          color: rgb(0.08, 0.08, 0.09),
+        });
+      }
+    }
+  }
+
+  const outBytes = await pdfDoc.save();
+  return Buffer.from(outBytes);
+}
+
+function buildFallbackEditorialPdf(params: {
   tituloEn: string;
   bajadaEn?: string;
   cuerpoEn: string;
-  puntosClaveEn?: string[];
-  categoryEn?: string;
-  dateEn?: string;
-  spokesperson?: string;
 }): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      size: 'A4',
-      margins: { top: 52, bottom: 56, left: 54, right: 54 },
-      info: {
-        Title: params.tituloEn,
-        Author: 'Noche Madrid Press',
-        Creator: 'Noche Madrid Press Auto-Translate',
-      },
-    });
-
+    const doc = new PDFDocumentKit({ size: 'A4', margins: { top: 52, bottom: 56, left: 54, right: 54 } });
     const chunks: Buffer[] = [];
-    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('data', (c: Buffer) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
-
-    const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-
-    // Top masthead bar
-    doc.font('Helvetica-Bold').fontSize(10).fillColor('#18181b').text('NOCHE MADRID PRESS', {
-      continued: true,
-    });
-    doc
-      .font('Helvetica')
-      .fontSize(9)
-      .fillColor('#71717a')
-      .text(`   |   ${(params.categoryEn || 'OFFICIAL PRESS RELEASE').toUpperCase()}`, {
-        continued: Boolean(params.dateEn),
-      });
-    if (params.dateEn) {
-      doc.text(`   |   ${params.dateEn}`, { align: 'left' });
-    }
-
-    doc.moveDown(0.5);
-    doc
-      .strokeColor('#18181b')
-      .lineWidth(1.5)
-      .moveTo(doc.page.margins.left, doc.y)
-      .lineTo(doc.page.margins.left + pageWidth, doc.y)
-      .stroke();
-    doc.moveDown(1);
-
-    // Headline
-    doc.font('Helvetica-Bold').fontSize(20).fillColor('#09090b').text(params.tituloEn, {
-      align: 'left',
-      lineGap: 3,
-    });
-    doc.moveDown(0.5);
-
-    // Lead / subtitle
+    doc.font('Helvetica-Bold').fontSize(10).text('NOCHE MADRID PRESS | OFFICIAL PRESS RELEASE');
+    doc.moveDown(0.8);
+    doc.font('Helvetica-Bold').fontSize(18).text(params.tituloEn);
     if (params.bajadaEn) {
-      doc.font('Helvetica-Oblique').fontSize(11.5).fillColor('#3f3f46').text(params.bajadaEn, {
-        align: 'left',
-        lineGap: 3,
-      });
-      doc.moveDown(0.8);
+      doc.moveDown(0.5);
+      doc.font('Helvetica-Oblique').fontSize(11).text(params.bajadaEn);
     }
-
-    // Key takeaways
-    if (params.puntosClaveEn && params.puntosClaveEn.length > 0) {
-      const boxTop = doc.y;
-      doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#dc2626').text('KEY TAKEAWAYS', {
-        characterSpacing: 0.8,
-      });
-      doc.moveDown(0.3);
-      for (const point of params.puntosClaveEn) {
-        doc.font('Helvetica').fontSize(9.5).fillColor('#27272a').text(`•  ${point}`, {
-          indent: 6,
-          lineGap: 2,
-        });
-      }
-      doc.moveDown(0.4);
-      doc
-        .strokeColor('#e4e4e7')
-        .lineWidth(0.75)
-        .moveTo(doc.page.margins.left, boxTop - 4)
-        .lineTo(doc.page.margins.left + pageWidth, boxTop - 4)
-        .stroke();
-      doc
-        .moveTo(doc.page.margins.left, doc.y)
-        .lineTo(doc.page.margins.left + pageWidth, doc.y)
-        .stroke();
-      doc.moveDown(0.8);
-    }
-
-    // Body blocks
-    const blocks = htmlToBlocks(params.cuerpoEn);
-    for (const block of blocks) {
-      if (block.type === 'heading') {
-        doc.moveDown(0.4);
-        doc.font('Helvetica-Bold').fontSize(12.5).fillColor('#09090b').text(block.text, {
-          lineGap: 2,
-        });
-        doc.moveDown(0.3);
-      } else if (block.type === 'quote') {
-        doc.moveDown(0.2);
-        doc.font('Helvetica-Oblique').fontSize(10.5).fillColor('#3f3f46').text(`“${block.text}”`, {
-          indent: 14,
-          lineGap: 3,
-        });
-        doc.moveDown(0.4);
-      } else if (block.type === 'list') {
-        doc.font('Helvetica').fontSize(10.5).fillColor('#27272a').text(`•  ${block.text}`, {
-          indent: 10,
-          lineGap: 3,
-        });
-        doc.moveDown(0.25);
-      } else {
-        doc.font('Helvetica').fontSize(10.5).fillColor('#27272a').text(block.text, {
-          align: 'left',
-          lineGap: 3.5,
-        });
-        doc.moveDown(0.55);
-      }
-    }
-
-    if (params.spokesperson) {
-      doc.moveDown(0.4);
-      doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#18181b').text(`Spokesperson: ${params.spokesperson}`);
-    }
-
-    // Footer divider & press office details
+    doc.moveDown(0.8);
+    const plain = params.cuerpoEn.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    doc.font('Helvetica').fontSize(10.5).text(plain, { lineGap: 3 });
     doc.moveDown(1);
-    doc
-      .strokeColor('#d4d4d8')
-      .lineWidth(0.75)
-      .moveTo(doc.page.margins.left, doc.y)
-      .lineTo(doc.page.margins.left + pageWidth, doc.y)
-      .stroke();
-    doc.moveDown(0.5);
-    doc
-      .font('Helvetica-Bold')
-      .fontSize(8.5)
-      .fillColor('#52525b')
-      .text('Noche Madrid Press — Association of Nightlife Business Owners of the Community of Madrid');
-    doc
-      .font('Helvetica')
-      .fontSize(8.5)
-      .fillColor('#71717a')
-      .text(`${pressOffice.lineEn} · https://nochemadridpress.com`);
-
+    doc.font('Helvetica').fontSize(8.5).text(`${pressOffice.lineEn} · https://nochemadridpress.com`);
     doc.end();
   });
 }
@@ -361,9 +426,7 @@ async function uploadPdfToDirectus(pdfBuffer: Buffer, filename: string, title: s
 
   const res = await fetch(`${DIRECTUS_URL}/files`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${DIRECTUS_TOKEN}`,
-    },
+    headers: { Authorization: `Bearer ${DIRECTUS_TOKEN}` },
     body: form,
   });
 
@@ -374,89 +437,33 @@ async function uploadPdfToDirectus(pdfBuffer: Buffer, filename: string, title: s
 
   const json = await res.json();
   const fileId = json?.data?.id;
-  if (!fileId) {
-    throw new Error('Directus /files response missing file id');
-  }
+  if (!fileId) throw new Error('Directus /files response missing file id');
   return fileId;
 }
 
 export async function translateAndGenerateEnglishPdf(
   item: PdfTranslationInput
 ): Promise<PdfTranslationResult> {
-  let tituloEn = item.titulo_en?.trim() || '';
-  let bajadaEn = item.bajada_en?.trim() || '';
-  let cuerpoEn = item.cuerpo_en?.trim() || '';
-  let puntosClaveEn = Array.isArray(item.puntos_clave_en) ? item.puntos_clave_en : [];
-  let extractedFromPdf = false;
-
   const sourcePdfId = getFileId(item.archivo_pdf);
-
-  // If English body is missing, extract text from Spanish PDF (if present) or fallback to Spanish fields
-  if (!cuerpoEn || !tituloEn) {
-    let textToTranslate = '';
-    if (sourcePdfId) {
-      try {
-        textToTranslate = await extractTextFromDirectusPdf(sourcePdfId);
-        extractedFromPdf = Boolean(textToTranslate);
-      } catch (err) {
-        console.warn('PDF text extraction fallback to Spanish fields:', err);
-      }
-    }
-
-    if (!textToTranslate) {
-      textToTranslate = [item.titulo, item.bajada, item.cuerpo].filter(Boolean).join('\n\n');
-    }
-
-    if (!textToTranslate) {
-      throw new Error(`Article ${item.id} has neither English text nor Spanish content/PDF to translate`);
-    }
-
-    const translated = await translateTextWithCloudflare(textToTranslate, item.titulo || `Press Release ${item.id}`);
-    tituloEn = tituloEn || translated.titulo_en;
-    bajadaEn = bajadaEn || translated.bajada_en;
-    cuerpoEn = cuerpoEn || translated.cuerpo_en;
-    if (puntosClaveEn.length === 0) {
-      puntosClaveEn = translated.puntos_clave_en;
-    }
-  }
-
-  const catObj = typeof item.categoria === 'object' && item.categoria !== null ? item.categoria : null;
-  const categoryEn = catObj?.nombre_en || catObj?.nombre || 'OFFICIAL PRESS RELEASE';
-
-  const portObj = typeof item.portavoz === 'object' && item.portavoz !== null ? item.portavoz : null;
-  const spokesperson = portObj?.nombre ? `${portObj.nombre}${portObj.cargo ? ` (${portObj.cargo})` : ''}` : undefined;
-
-  const dateEn = item.fecha_publicacion
-    ? new Date(item.fecha_publicacion).toLocaleDateString('en-US', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      })
-    : undefined;
-
-  const pdfBuffer = await buildEnglishPdfBuffer({
-    tituloEn,
-    bajadaEn,
-    cuerpoEn,
-    puntosClaveEn,
-    categoryEn,
-    dateEn,
-    spokesperson,
-  });
-
+  const tituloEn = item.titulo_en?.trim() || item.titulo || `Press Release ${item.id}`;
   const slugBase = item.slug_en || slugify(tituloEn) || item.slug || `press-release-${item.id}`;
   const filename = `${slugBase}-en.pdf`;
-  const uploadedFileId = await uploadPdfToDirectus(pdfBuffer, filename, `${tituloEn} (EN PDF)`);
 
-  const patchPayload: Record<string, any> = {
-    archivo_pdf_en: uploadedFileId,
-  };
-  if (!item.titulo_en && tituloEn) patchPayload.titulo_en = tituloEn;
-  if (!item.bajada_en && bajadaEn) patchPayload.bajada_en = bajadaEn;
-  if (!item.cuerpo_en && cuerpoEn) patchPayload.cuerpo_en = cuerpoEn;
-  if ((!item.puntos_clave_en || item.puntos_clave_en.length === 0) && puntosClaveEn.length > 0) {
-    patchPayload.puntos_clave_en = puntosClaveEn;
+  let pdfBuffer: Buffer;
+  let preservedOriginalLayout = false;
+
+  if (sourcePdfId) {
+    pdfBuffer = await translateOriginalPdfInPlace(sourcePdfId);
+    preservedOriginalLayout = true;
+  } else {
+    pdfBuffer = await buildFallbackEditorialPdf({
+      tituloEn,
+      bajadaEn: item.bajada_en || item.bajada,
+      cuerpoEn: item.cuerpo_en || item.cuerpo || '',
+    });
   }
+
+  const uploadedFileId = await uploadPdfToDirectus(pdfBuffer, filename, `${tituloEn} (EN PDF)`);
 
   const patchRes = await fetch(`${DIRECTUS_URL}/items/comunicados/${item.id}`, {
     method: 'PATCH',
@@ -464,7 +471,7 @@ export async function translateAndGenerateEnglishPdf(
       Authorization: `Bearer ${DIRECTUS_TOKEN}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(patchPayload),
+    body: JSON.stringify({ archivo_pdf_en: uploadedFileId }),
   });
 
   if (!patchRes.ok) {
@@ -475,6 +482,6 @@ export async function translateAndGenerateEnglishPdf(
   return {
     archivo_pdf_en: uploadedFileId,
     filename,
-    extractedFromPdf,
+    preservedOriginalLayout,
   };
 }
