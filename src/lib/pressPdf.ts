@@ -3,16 +3,16 @@ import { getAssetUrl, type DirectusFile } from '@/lib/directus';
 /**
  * PDF de una nota de prensa.
  *
- * 1. Principal: campo ya existente en Directus `comunicados.archivo_pdf`
- *    (archivo publicado). No hace falta crear campo ni colección.
+ * 1. Principal: campos en Directus `comunicados.archivo_pdf` (ES) y
+ *    `comunicados.archivo_pdf_en` (EN, generado automáticamente o subido).
  * 2. Alternativa, sin tocar Directus: dejar el PDF en
  *    `src/assets/notas-prensa/2026/<slug>.pdf` y volver a desplegar.
- *    El nombre del archivo (sin .pdf) tiene que coincidir con el slug
- *    de la nota. El campo de Directus tiene prioridad si los dos existen.
  */
 type PressPdfItem = {
   slug?: string | null;
+  slug_en?: string | null;
   archivo_pdf?: string | DirectusFile | null;
+  archivo_pdf_en?: string | DirectusFile | null;
 };
 
 const localPdfModules = import.meta.glob('../assets/notas-prensa/**/*.pdf', {
@@ -33,7 +33,14 @@ for (const [path, url] of Object.entries(localPdfModules)) {
   }
 }
 
-export function resolvePressPdfUrl(item: PressPdfItem): string | null {
+export function resolvePressPdfUrl(item: PressPdfItem, lang: 'es' | 'en' = 'es'): string | null {
+  if (lang === 'en') {
+    if (item.archivo_pdf_en) {
+      const fromDirectusEn = getAssetUrl(item.archivo_pdf_en);
+      if (fromDirectusEn) return fromDirectusEn;
+    }
+    if (item.slug_en && localPdfBySlug[item.slug_en]) return localPdfBySlug[item.slug_en];
+  }
   if (item.archivo_pdf) {
     const fromDirectus = getAssetUrl(item.archivo_pdf);
     if (fromDirectus) return fromDirectus;
@@ -43,8 +50,8 @@ export function resolvePressPdfUrl(item: PressPdfItem): string | null {
 }
 
 /** Hay PDF descargable, en Directus o en src/assets/notas-prensa. */
-export function hasPressPdf(item: PressPdfItem): boolean {
-  return resolvePressPdfUrl(item) != null;
+export function hasPressPdf(item: PressPdfItem, lang: 'es' | 'en' = 'es'): boolean {
+  return resolvePressPdfUrl(item, lang) != null;
 }
 
 /**

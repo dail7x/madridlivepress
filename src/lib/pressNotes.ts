@@ -46,6 +46,7 @@ const FIELDS = [
   'titulo',
   'titulo_en',
   'archivo_pdf.*',
+  'archivo_pdf_en.*',
 ];
 
 /** Todas las notas de prensa publicadas (categoría oficial), sin el tope de una sola página de Directus. */
@@ -95,6 +96,7 @@ const LIST_FIELDS = [
   'categoria',
   'archivo_pdf.id',
   'archivo_pdf.filename_download',
+  'archivo_pdf_en.id',
   'categorias_adicionales.categorias_id',
 ];
 
@@ -136,10 +138,11 @@ export async function fetchLatestWithPressPdf(
   if (wanted === 0) return [];
 
   const fields = [...(options?.fields ?? FIELDS)].map((field) =>
-    field === 'archivo_pdf.*' ? 'archivo_pdf' : field
+    field === 'archivo_pdf.*' ? 'archivo_pdf' : field === 'archivo_pdf_en.*' ? 'archivo_pdf_en' : field
   );
   if (!fields.includes('slug')) fields.push('slug');
   if (!fields.includes('archivo_pdf')) fields.push('archivo_pdf');
+  if (!fields.includes('archivo_pdf_en')) fields.push('archivo_pdf_en');
   const matched: Comunicado[] = [];
   let offset = 0;
 

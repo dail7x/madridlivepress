@@ -61,7 +61,7 @@ const rows = items
       dateLabel: iso ? formatDate(iso) : '',
       title,
       href: slug ? `${base}/${slug}` : base,
-      pdfUrl: resolvePressPdfUrl(item),
+      pdfUrl: resolvePressPdfUrl(item, lang),
     };
   })
   .filter((row) => row.title && row.pdfUrl);
