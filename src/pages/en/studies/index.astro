@@ -3,12 +3,13 @@ import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import EstudiosCatalog from '@/components/estudios/EstudiosCatalog.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
-import { getPageBySlug } from '@/lib/directus';
+import { getPageBySlug, isPreviewRequest } from '@/lib/directus';
 
 export const prerender = false;
 
 const isAuthed = !!Astro.locals.pressUser;
-const page = await getPageBySlug('/estudios');
+const isPreview = isPreviewRequest(Astro.url, Astro.cookies);
+const page = await getPageBySlug('/estudios', isPreview);
 ---
 
 <Layout

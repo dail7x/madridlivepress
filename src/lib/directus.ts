@@ -257,23 +257,66 @@ export function getAssetUrl(
   return `${DIRECTUS_URL}/assets/${id}${query ? `?${query}` : ''}`;
 }
 
+export function isPreviewRequest(
+  url: URL,
+  cookies?: { get: (name: string) => { value?: string } | undefined }
+): boolean {
+  return url.searchParams.get('preview') === 'true' || cookies?.get('mlp_preview')?.value === 'true';
+}
+
+export interface PressKitItem {
+  id: number;
+  status: string;
+  sort?: number;
+  tipo: 'campana' | 'fototeca' | 'logos';
+  titulo: string;
+  titulo_en?: string;
+  badge?: string;
+  badge_en?: string;
+  meta?: string;
+  meta_en?: string;
+  descripcion?: string;
+  descripcion_en?: string;
+  imagen_url?: string;
+  fit_mode?: 'cover' | 'contain';
+  url_externa?: string;
+  link_label?: string;
+  link_label_en?: string;
+  archivo_zip?: string | DirectusFile | null;
+}
+
+export interface ClippingItem {
+  id: number;
+  status: string;
+  medio: string;
+  fecha: string;
+  titular: string;
+  titular_en?: string;
+  url: string;
+  origen?: string;
+}
+
 /**
  * Fetch a Page with its M2A Blocks
  */
-export async function getPageBySlug(slug: string): Promise<Pagina | null> {
+export async function getPageBySlug(slug: string, preview = false): Promise<Pagina | null> {
   try {
     const formattedSlug = slug.startsWith('/') ? slug : `/${slug}`;
     const cleanSlug = formattedSlug === '//' ? '/' : formattedSlug;
 
+    const filter: Record<string, any> = {
+      _or: [
+        { slug: { _eq: cleanSlug } },
+        { slug_en: { _eq: cleanSlug } },
+      ],
+    };
+    if (!preview) {
+      filter.status = { _eq: 'published' };
+    }
+
     const items = await directus.request(
       readItems('paginas' as any, {
-        filter: {
-          _or: [
-            { slug: { _eq: cleanSlug } },
-            { slug_en: { _eq: cleanSlug } },
-          ],
-          status: { _eq: 'published' },
-        },
+        filter,
         fields: [
           'id',
           'status',
@@ -480,6 +523,40 @@ export async function getComunicadoForLocale(
   } catch (error) {
     console.error(`Error loading localized comunicado for ${slug} (${targetLang}):`, error);
     return null;
+  }
+}
+
+export async function getPressKits(preview = false): Promise<PressKitItem[]> {
+  try {
+    const items = await directus.request(
+      readItems('press_kits' as any, {
+        filter: preview ? {} : { status: { _eq: 'published' } },
+        sort: ['sort', 'id'],
+        limit: 50,
+        fields: ['*', 'archivo_zip.*'],
+      })
+    );
+    return (items as PressKitItem[]) || [];
+  } catch (e) {
+    console.error('Error fetching press_kits:', e);
+    return [];
+  }
+}
+
+export async function getClippings(preview = false): Promise<ClippingItem[]> {
+  try {
+    const items = await directus.request(
+      readItems('clippings_prensa' as any, {
+        filter: preview ? {} : { status: { _eq: 'published' } },
+        sort: ['-fecha', '-id'],
+        limit: 500,
+        fields: ['id', 'status', 'medio', 'fecha', 'titular', 'titular_en', 'url', 'origen'],
+      })
+    );
+    return (items as ClippingItem[]) || [];
+  } catch (e) {
+    console.error('Error fetching clippings_prensa:', e);
+    return [];
   }
 }
 

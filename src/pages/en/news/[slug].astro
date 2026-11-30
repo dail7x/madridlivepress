@@ -6,12 +6,13 @@ import ExecutiveBrief from '@/components/ui/ExecutiveBrief.astro';
 import { isHiddenCategory } from '@/lib/categories';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
 import type { Comunicado, Categoria, Portavoz } from '@/lib/directus';
-import { directus, readItems, getAssetUrl } from '@/lib/directus';
+import { directus, readItems, getAssetUrl, isPreviewRequest } from '@/lib/directus';
 import { directusAttr } from '@/lib/visualEditing';
 
 export const prerender = false;
 
 const { slug } = Astro.params;
+const isPreview = isPreviewRequest(Astro.url, Astro.cookies);
 
 if (!slug) {
   return Astro.redirect('/en/news');
@@ -19,15 +20,19 @@ if (!slug) {
 
 let comunicado: Comunicado | null = null;
 try {
+  const filter: Record<string, any> = {
+    _or: [
+      { slug: { _eq: slug } },
+      { slug_en: { _eq: slug } },
+    ],
+  };
+  if (!isPreview) {
+    filter.status = { _eq: 'published' };
+  }
+
   const res = await directus.request(
     readItems('comunicados' as any, {
-      filter: {
-        _or: [
-          { slug: { _eq: slug } },
-          { slug_en: { _eq: slug } },
-        ],
-        status: { _eq: 'published' },
-      },
+      filter,
       fields: [
         'id',
         'status',
