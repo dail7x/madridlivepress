@@ -66,6 +66,7 @@ export interface Comunicado {
   imagen_portada?: string | DirectusFile;
   imagen_url_externa?: string;
   archivo_pdf?: string | DirectusFile;
+  archivo_pdf_en?: string | DirectusFile;
   categoria?: string | number | Categoria;
   /** M2M hacia categorías (`comunicados_categorias_adicionales`). */
   categorias_adicionales?: Array<{

@@ -43,6 +43,7 @@ try {
         'imagen_url_externa',
         'imagen_portada.*',
         'archivo_pdf.*',
+        'archivo_pdf_en.*',
         'audio_habilitado',
         'audio_url',
         'audio_duracion',
@@ -70,6 +71,12 @@ if (!comunicado) {
 const canonicalEnSlug = comunicado.slug_en || comunicado.slug;
 if (slug !== canonicalEnSlug) {
   return Astro.redirect(`/en/news/${canonicalEnSlug}`, 301);
+}
+
+// Redirect editorial articles to /en/articles/
+const catIdNumEn = typeof comunicado.categoria === 'object' ? Number((comunicado.categoria as any)?.id) : Number(comunicado.categoria);
+if (catIdNumEn && catIdNumEn !== 1) {
+  return Astro.redirect(`/en/articles/${canonicalEnSlug}`, 301);
 }
 
 const rawCat = comunicado.categoria as Categoria | undefined;
@@ -195,7 +202,13 @@ const isAuthed = !!pressUser;
         />
       )}
 
-      <PressPdfCallout slug={comunicado.slug} archivoPdf={comunicado.archivo_pdf} lang="en" />
+      <PressPdfCallout
+        slug={comunicado.slug}
+        slugEn={comunicado.slug_en}
+        archivoPdf={comunicado.archivo_pdf}
+        archivoPdfEn={comunicado.archivo_pdf_en}
+        lang="en"
+      />
 
       <!-- Article Body (100% Free Access) -->
       <div

@@ -5,13 +5,18 @@ import type { DirectusFile } from '@/lib/directus';
 
 interface Props {
   slug?: string | null;
+  slugEn?: string | null;
   archivoPdf?: string | DirectusFile | null;
+  archivoPdfEn?: string | DirectusFile | null;
   lang?: 'es' | 'en';
 }
 
-const { slug, archivoPdf, lang = 'es' } = Astro.props;
+const { slug, slugEn, archivoPdf, archivoPdfEn, lang = 'es' } = Astro.props;
 const isEn = lang === 'en';
-const pdfUrl = resolvePressPdfUrl({ slug, archivo_pdf: archivoPdf });
+const pdfUrl = resolvePressPdfUrl(
+  { slug, slug_en: slugEn, archivo_pdf: archivoPdf, archivo_pdf_en: archivoPdfEn },
+  lang
+);
 ---
 
 <aside class="border border-zinc-950 bg-canvas p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

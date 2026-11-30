@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { requireApiSharedSecret } from '@/lib/apiSharedSecret';
+import { translateAndGenerateEnglishPdf } from '@/lib/pdfTranslator';
 
 export const prerender = false;
 
@@ -265,11 +266,27 @@ Output raw JSON only. Do not include markdown codeblocks or conversational text.
       console.warn('Could not sync to comunicados_translations:', transErr);
     }
 
+    // 5. Auto-generate English PDF if Spanish PDF exists and English PDF is missing (or forcePdf)
+    let pdfResult: { archivo_pdf_en?: string; filename?: string; error?: string } | null = null;
+    if (item.archivo_pdf && (!item.archivo_pdf_en || body.forcePdf)) {
+      try {
+        pdfResult = await translateAndGenerateEnglishPdf({
+          ...item,
+          ...updatePayload,
+          id: articleId,
+        });
+      } catch (pdfErr: any) {
+        console.warn('Could not auto-generate English PDF:', pdfErr);
+        pdfResult = { error: pdfErr.message };
+      }
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         id: articleId,
         translated: updatePayload,
+        pdf: pdfResult,
       }),
       {
         status: 200,
