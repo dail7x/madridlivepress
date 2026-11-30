@@ -16,6 +16,7 @@
     "astro": "^5.4.2",
     "clsx": "^2.1.1",
     "lucide-astro": "^0.556.0",
+    "nodemailer": "^10.6.2",
     "pdf-lib": "^1.17.1",
     "pdfkit": "^0.21.0",
     "tailwind-merge": "^3.0.2",
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^22.13.5",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.3"

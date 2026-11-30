@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 import { directus, DIRECTUS_TOKEN } from './directus';
 import { createItem } from '@directus/sdk';
 
@@ -220,6 +221,28 @@ export function isSearchOrAiBot(userAgent: string | null | undefined): boolean {
   return botKeywords.some((keyword) => ua.includes(keyword));
 }
 
+function getEnv(key: string): string {
+  return (process.env[key] ?? (import.meta as any).env?.[key] ?? '').toString().trim();
+}
+
+function getSmtpTransporter() {
+  const host = getEnv('SMTP_HOST');
+  const port = Number(getEnv('SMTP_PORT') || '465');
+  const user = getEnv('SMTP_USER');
+  const pass = getEnv('SMTP_PASS');
+
+  if (!host || !user || !pass) {
+    return null;
+  }
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+}
+
 /**
  * Dispatches an institutional email with the 6-digit OTP code and the Magic Link
  */
@@ -233,30 +256,37 @@ export async function sendPressAuthEmail(params: {
   const { email, nombre, code, magicUrl, isNewRegistration } = params;
 
   console.log(`\n======================================================`);
-  console.log(`[MLP PRESS AUTH] Código OTP enviado a: ${email}`);
+  console.log(`[MLP PRESS AUTH] Código OTP solicitado para: ${email}`);
   console.log(`[MLP PRESS AUTH] Periodista: ${nombre}`);
   console.log(`[MLP PRESS AUTH] CÓDIGO OTP (6 DÍGITOS): ${code}`);
   console.log(`[MLP PRESS AUTH] MAGIC LINK: ${magicUrl}`);
   console.log(`======================================================\n`);
 
-  // Directus Mail / Webhook dispatcher if configured
+  const transporter = getSmtpTransporter();
+  if (!transporter) {
+    console.warn('[MLP PRESS AUTH] SMTP no configurado (faltan SMTP_HOST / SMTP_USER / SMTP_PASS).');
+    return false;
+  }
+
   try {
     const formattedCode = `${code.slice(0, 3)} ${code.slice(3)}`;
     const emailSubject = isNewRegistration
       ? `${code} es tu código de verificación | Noche Madrid Press`
       : `${code} es tu código de acceso | Noche Madrid Press`;
+    const fromAddress = getEnv('SMTP_FROM') || `Noche Madrid Press <${getEnv('SMTP_USER')}>`;
 
-    // Try sending via Directus /mail or internal API if available
-    await fetch(`${directus.url}/mail`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${AUTH_SECRET}`,
-      },
-      body: JSON.stringify({
-        to: email,
-        subject: emailSubject,
-        html: `
+    const textBody = [
+      `Hola ${nombre},`,
+      '',
+      `Tu código de verificación de 6 dígitos para Noche Madrid Press (válido 15 minutos) es: ${formattedCode}`,
+      '',
+      `También puedes acceder directamente con este enlace:`,
+      magicUrl,
+      '',
+      `Noche Madrid Press · Gabinete de Prensa Oficial`,
+    ].join('\n');
+
+    const htmlBody = `
 <!DOCTYPE html>
 <html>
 <head>
@@ -306,12 +336,20 @@ export async function sendPressAuthEmail(params: {
   </div>
 </body>
 </html>
-        `,
-      }),
-    }).catch(() => {});
-  } catch {
-    // console log fallback is already completed
-  }
+    `;
 
-  return true;
+    const info = await transporter.sendMail({
+      from: fromAddress,
+      to: email,
+      subject: emailSubject,
+      text: textBody,
+      html: htmlBody,
+    });
+
+    console.log(`[MLP PRESS AUTH] Email OTP enviado OK a ${email} (messageId: ${info.messageId})`);
+    return true;
+  } catch (error) {
+    console.error('[MLP PRESS AUTH] Error enviando email SMTP:', error);
+    return false;
+  }
 }
