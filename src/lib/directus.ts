@@ -277,6 +277,7 @@ export interface PressKitItem {
   meta_en?: string;
   descripcion?: string;
   descripcion_en?: string;
+  imagen?: string | DirectusFile | null;
   imagen_url?: string;
   fit_mode?: 'cover' | 'contain';
   url_externa?: string;
