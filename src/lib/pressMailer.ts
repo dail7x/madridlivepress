@@ -213,14 +213,15 @@ export function renderPressCampaignEmail(params: {
       : '';
 
   const coverId = typeof comunicado?.imagen_portada === 'object' ? comunicado?.imagen_portada?.id : comunicado?.imagen_portada;
-  const coverUrl = coverId ? `${DIRECTUS_URL}/assets/${coverId}` : comunicado?.imagen_url_externa || '';
+  const rawCoverUrl = coverId ? `${PUBLIC_SITE_URL}/api/media/${coverId}?width=1200&quality=82` : comunicado?.imagen_url_externa || '';
+  const coverUrl = rawCoverUrl.includes('sslip.io') ? '' : rawCoverUrl;
   const imagenPortadaHtml = coverUrl
     ? `<div style="margin:18px 0;"><img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(titulo)}" style="width:100%;max-height:320px;object-fit:cover;display:block;border:1px solid #e4e4e7;" /></div>`
     : '';
 
   const pdfObj = isEn && comunicado?.archivo_pdf_en ? comunicado.archivo_pdf_en : comunicado?.archivo_pdf;
   const pdfId = typeof pdfObj === 'object' ? pdfObj?.id : pdfObj;
-  const enlacePdf = pdfId ? `${DIRECTUS_URL}/assets/${pdfId}` : '';
+  const enlacePdf = pdfId ? `${PUBLIC_SITE_URL}/api/media/${pdfId}` : '';
 
   const nombreContacto = [contact?.nombre, contact?.apellidos].filter(Boolean).join(' ').trim() || (isEn ? 'Editorial Team' : 'Redacción');
   const medioContacto = contact?.medio || (isEn ? 'Press' : 'Medio de comunicación');
