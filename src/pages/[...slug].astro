@@ -1,39 +1,65 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import BlockRenderer from '@/components/blocks/BlockRenderer.astro';
 import { getPageBySlug, getAssetUrl } from '@/lib/directus';
+import { directusPageAttr } from '@/lib/visualEditing';
 
 export const prerender = false;
 
-const { slug } = Astro.params;
-if (!slug || slug === 'index' || slug === '') {
-  return Astro.redirect('/');
-}
+const rawSlug = Astro.params.slug || '';
+const lookupSlug = `/${rawSlug.replace(/^\/+|\/+$/g, '')}`;
+const page = await getPageBySlug(lookupSlug);
 
-const page = await getPageBySlug(slug);
 if (!page) {
-  return Astro.redirect('/404');
+  return new Response(null, { status: 404, statusText: 'Not Found' });
 }
 
 const title = page.seo_title || page.title;
-const description = page.seo_description;
+const description = page.seo_description || page.subtitle || '';
 const seoImage = page.seo_image ? getAssetUrl(page.seo_image) : undefined;
 ---
 
-<Layout title={title} description={description} image={seoImage} lang="es">
-  <div class="space-y-8">
-    <div class="border-b border-white/10 pb-6">
-      <h1 class="font-display text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
-        {page.title}
-      </h1>
-    </div>
+<Layout
+  title={`${title} | Noche Madrid Press`}
+  description={description}
+  image={seoImage}
+  lang="es"
+  alternateUrlEs={page.slug}
+  alternateUrlEn={page.slug_en || `/en${page.slug}`}
+>
+  <div class="w-full bg-paper pb-16">
+    <WireframeHeader
+      title={page.title}
+      subtitle={page.subtitle}
+      badge={page.badge}
+      updatedTime={page.updated_time}
+      page={page}
+      lang="es"
+    />
 
-    {page.bloques && page.bloques.length > 0 ? (
-      <BlockRenderer bloques={page.bloques} lang="es" />
-    ) : (
-      <div class="rounded-2xl border border-white/10 bg-surface/50 p-12 text-center text-zinc-400">
-        Esta página no contiene bloques de contenido configurados.
+    {(page.kicker || page.contenido) && (
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {page.kicker && (
+          <h2
+            class="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight max-w-4xl"
+            data-directus={directusPageAttr(page, 'kicker')}
+          >
+            {page.kicker}
+          </h2>
+        )}
+        {page.contenido && (
+          <div
+            class="prose prose-zinc max-w-4xl font-sans text-sm sm:text-base text-zinc-700 leading-relaxed space-y-4"
+            data-directus={directusPageAttr(page, 'contenido')}
+            set:html={page.contenido}
+          />
+        )}
       </div>
+    )}
+
+    {page.bloques && page.bloques.length > 0 && (
+      <BlockRenderer blocks={page.bloques} lang="es" />
     )}
   </div>
 </Layout>

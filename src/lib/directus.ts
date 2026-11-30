@@ -216,9 +216,22 @@ export interface Pagina {
   id: string;
   status: 'published' | 'draft' | 'archived';
   title: string;
+  title_en?: string;
   slug: string;
+  slug_en?: string;
+  subtitle?: string;
+  subtitle_en?: string;
+  badge?: string;
+  badge_en?: string;
+  updated_time?: string;
+  kicker?: string;
+  kicker_en?: string;
+  contenido?: string;
+  contenido_en?: string;
   seo_title?: string;
+  seo_title_en?: string;
   seo_description?: string;
+  seo_description_en?: string;
   seo_image?: string | DirectusFile;
   bloques?: PageBlockItem[];
 }
@@ -255,16 +268,32 @@ export async function getPageBySlug(slug: string): Promise<Pagina | null> {
     const items = await directus.request(
       readItems('paginas' as any, {
         filter: {
-          slug: { _eq: cleanSlug },
+          _or: [
+            { slug: { _eq: cleanSlug } },
+            { slug_en: { _eq: cleanSlug } },
+          ],
           status: { _eq: 'published' },
         },
         fields: [
           'id',
           'status',
           'title',
+          'title_en',
           'slug',
+          'slug_en',
+          'subtitle',
+          'subtitle_en',
+          'badge',
+          'badge_en',
+          'updated_time',
+          'kicker',
+          'kicker_en',
+          'contenido',
+          'contenido_en',
           'seo_title',
+          'seo_title_en',
           'seo_description',
+          'seo_description_en',
           'seo_image.*',
           {
             bloques: [

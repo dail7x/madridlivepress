@@ -3,15 +3,17 @@ import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import BlockPressMentions from '@/components/blocks/BlockPressMentions.astro';
 import { COBERTURA_TOTAL, mediosCobertura } from '@/data/cobertura';
+import { getPageBySlug } from '@/lib/directus';
 
 export const prerender = false;
 
 const medios = mediosCobertura();
+const page = await getPageBySlug('/cobertura');
 ---
 
 <Layout
-  title="Media Coverage & Press Clipping | Noche Madrid Press"
-  description="2026 press pieces that cite Noche Madrid: outlet, headline, date, and a link to the source note."
+  title={page?.seo_title_en || 'Media Coverage & Press Clipping | Noche Madrid Press'}
+  description={page?.seo_description_en || '2026 press pieces that cite Noche Madrid: outlet, headline, date, and a link to the source note.'}
   lang="en"
 >
   <div class="w-full bg-paper pb-16">
@@ -20,6 +22,8 @@ const medios = mediosCobertura();
       subtitle="2026 press pieces that cite Noche Madrid, newest first."
       badge="2026 CLIPPING"
       updatedTime={`${COBERTURA_TOTAL} PIECES`}
+      page={page}
+      lang="en"
     />
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">

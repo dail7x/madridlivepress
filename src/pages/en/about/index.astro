@@ -2,13 +2,19 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import { association, pressOffice } from '@/lib/contacts';
+import { getPageBySlug } from '@/lib/directus';
+import { directusPageAttr } from '@/lib/visualEditing';
 
 export const prerender = false;
+
+const page = await getPageBySlug('/sobre-nosotros');
+const cmsKicker = page?.kicker_en?.trim();
+const cmsContenido = page?.contenido_en?.trim();
 ---
 
 <Layout
-  title="About us | Noche Madrid Press"
-  description="Noche Madrid is the association of nightlife business owners in the Community of Madrid. Sector: nightlife and shows."
+  title={page?.seo_title_en || 'About us | Noche Madrid Press'}
+  description={page?.seo_description_en || 'Noche Madrid is the association of nightlife business owners in the Community of Madrid. Sector: nightlife and shows.'}
   lang="en"
   alternateUrlEs="/sobre-nosotros"
   alternateUrlEn="/en/about"
@@ -19,26 +25,42 @@ export const prerender = false;
       subtitle="Noche Madrid is the association of nightlife business owners in the Community of Madrid. Sector: nightlife and shows."
       badge="ASSOCIATION"
       updatedTime="SINCE 2010"
+      page={page}
+      lang="en"
     />
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div class="lg:col-span-7 space-y-6">
-          <h2 class="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
-            Who we are
+          <h2
+            class="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight"
+            data-directus={directusPageAttr(page, 'kicker_en')}
+          >
+            {cmsKicker || 'Who we are'}
           </h2>
 
-          <div class="font-sans text-sm sm:text-base text-zinc-700 leading-relaxed space-y-4">
-            <p>
-              <strong>NOCHE MADRID</strong> is the main business organization in Madrid's nightlife sector and brings together all types of recreational, cultural, gastronomic and show activities that make up nightlife.
-            </p>
-            <p>
-              The founding of NOCHE MADRID in 2010, as a result of the integration of the Asociación de Empresarios de Espectáculos, Salas de Fiesta y Ocio de la Comunidad de Madrid (ASFYDIS) and the Asociación Madrileña de Empresarios por la Calidad del Ocio (ECO), marked a turning point in the evolution of Madrid's nightlife and in the defense and dignification of professional and business activity in the leisure and entertainment sector.
-            </p>
-            <p>
-              The social, economic and cultural importance of nightlife and its fundamental role in Madrid's international tourism projection are the pillars of the business project that I have the satisfaction of chairing, whose main objective is to undertake a comprehensive plan for business innovation, the dignification of the sector and the promotion of safe, responsible and quality leisure.
-            </p>
-          </div>
+          {cmsContenido ? (
+            <div
+              class="font-sans text-sm sm:text-base text-zinc-700 leading-relaxed space-y-4 [&>p]:leading-relaxed"
+              data-directus={directusPageAttr(page, 'contenido_en')}
+              set:html={cmsContenido}
+            />
+          ) : (
+            <div
+              class="font-sans text-sm sm:text-base text-zinc-700 leading-relaxed space-y-4"
+              data-directus={directusPageAttr(page, 'contenido_en')}
+            >
+              <p>
+                <strong>NOCHE MADRID</strong> is the main business organization in Madrid's nightlife sector and brings together all types of recreational, cultural, gastronomic and show activities that make up nightlife.
+              </p>
+              <p>
+                The founding of NOCHE MADRID in 2010, as a result of the integration of the Asociación de Empresarios de Espectáculos, Salas de Fiesta y Ocio de la Comunidad de Madrid (ASFYDIS) and the Asociación Madrileña de Empresarios por la Calidad del Ocio (ECO), marked a turning point in the evolution of Madrid's nightlife and in the defense and dignification of professional and business activity in the leisure and entertainment sector.
+              </p>
+              <p>
+                The social, economic and cultural importance of nightlife and its fundamental role in Madrid's international tourism projection are the pillars of the business project that I have the satisfaction of chairing, whose main objective is to undertake a comprehensive plan for business innovation, the dignification of the sector and the promotion of safe, responsible and quality leisure.
+              </p>
+            </div>
+          )}
 
           <div class="pt-2 flex flex-wrap gap-4 font-mono text-xs">
             <a
