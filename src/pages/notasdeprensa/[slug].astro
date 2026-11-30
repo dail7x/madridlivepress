@@ -7,6 +7,7 @@ import ExecutiveBrief from '@/components/ui/ExecutiveBrief.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
 import type { Comunicado, Categoria, Portavoz } from '@/lib/directus';
 import { directus, readItems, getAssetUrl } from '@/lib/directus';
+import { directusAttr } from '@/lib/visualEditing';
 
 export const prerender = false;
 
@@ -148,12 +149,18 @@ const isAuthed = !!pressUser;
         <span>MADRID</span>
       </div>
 
-      <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-950 leading-[1.15] tracking-tight">
+      <h1
+        class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-950 leading-[1.15] tracking-tight"
+        data-directus={directusAttr('comunicados', comunicado.id, 'titulo')}
+      >
         {title}
       </h1>
 
       {subtitle && (
-        <p class="font-sans text-lg sm:text-xl text-zinc-600 leading-relaxed font-normal pt-2 border-t border-zinc-100">
+        <p
+          class="font-sans text-lg sm:text-xl text-zinc-600 leading-relaxed font-normal pt-2 border-t border-zinc-100"
+          data-directus={directusAttr('comunicados', comunicado.id, 'bajada')}
+        >
           {subtitle}
         </p>
       )}
@@ -194,6 +201,7 @@ const isAuthed = !!pressUser;
 
       <div
         class="prose prose-zinc max-w-none font-serif text-base sm:text-lg text-zinc-800 leading-relaxed space-y-4 [&>p]:leading-relaxed [&>blockquote]:border-l-2 [&>blockquote]:border-vermilion [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-zinc-900"
+        data-directus={directusAttr('comunicados', comunicado.id, 'cuerpo')}
         set:html={body}
       />
 
