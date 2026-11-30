@@ -2,6 +2,7 @@
 import type { BlockRichText } from '@/lib/directus';
 import { getAssetUrl } from '@/lib/directus';
 import { replacePreviousPressContact } from '@/lib/contacts';
+import { directusAttr } from '@/lib/visualEditing';
 
 interface Props {
   block: BlockRichText;
@@ -17,7 +18,10 @@ const attribution = replacePreviousPressContact(block.cita_autor, block.cita_car
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
     {block.titulo && (
       <div class="space-y-2 pb-4 border-b border-zinc-200">
-        <h2 class="font-display text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight">
+        <h2
+          class="font-display text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight"
+          data-directus={directusAttr('block_rich_text', block.id, 'titulo')}
+        >
           {block.titulo}
         </h2>
       </div>
@@ -30,6 +34,7 @@ const attribution = replacePreviousPressContact(block.cita_autor, block.cita_car
         prose-headings:font-display prose-headings:font-bold prose-headings:text-zinc-950 prose-headings:tracking-tight
         prose-a:text-zinc-950 prose-a:underline hover:prose-a:text-vermilion
         prose-strong:text-zinc-950 prose-strong:font-bold"
+        data-directus={directusAttr('block_rich_text', block.id, 'contenido')}
         set:html={block.contenido}
       />
     )}
