@@ -33,7 +33,7 @@ const cards =
   cmsKits.length > 0
     ? cmsKits.map((k) => {
         const title = (isEn ? k.titulo_en : k.titulo) || k.titulo;
-        const zipUrl = k.archivo_zip ? getAssetUrl(k.archivo_zip) : null;
+        const zipUrl = k.archivo_zip ? getAssetUrl(k.archivo_zip) : (k.archivo_zip_url || null);
         const imgUrl = k.imagen ? getAssetUrl(k.imagen) : (k.imagen_url || '/images/press-kits/campana-recicla-la-noche.jpg');
         return {
           id: k.id,
@@ -159,14 +159,28 @@ const cards =
         </a>
 
         {isAuthed ? (
-          <a
-            href={`mailto:${association.email}?subject=${card.subject}`}
-            title={isEn ? 'ZIP package pending upload — click to request by email' : 'Archivo ZIP pendiente de subir — pulsa para solicitarlo por correo'}
-            class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-2.5 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
-          >
-            <span>{isEn ? 'Download / Request ZIP' : 'Descargar / Solicitar ZIP'}</span>
-            <span class="text-[10px]">{isEn ? 'PENDING' : 'PENDIENTE'}</span>
-          </a>
+          card.zipUrl ? (
+            <a
+              href={card.zipUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download
+              class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-2.5 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
+            >
+              <span>{isEn ? 'Download Press Kit (ZIP)' : 'Descargar Press Kit (ZIP)'}</span>
+              <span class="text-[10px]">↓ ZIP</span>
+            </a>
+          ) : (
+            <a
+              href={`mailto:${association.email}?subject=${card.subject}`}
+              data-astro-reload
+              title={isEn ? 'ZIP package pending upload — click to request by email' : 'Archivo ZIP pendiente de subir — pulsa para solicitarlo por correo'}
+              class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-2.5 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
+            >
+              <span>{isEn ? 'Download / Request ZIP' : 'Descargar / Solicitar ZIP'}</span>
+              <span class="text-[10px]">{isEn ? 'PENDING' : 'PENDIENTE'}</span>
+            </a>
+          )
         ) : (
           <button
             type="button"

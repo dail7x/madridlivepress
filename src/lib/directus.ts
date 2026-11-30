@@ -284,6 +284,7 @@ export interface PressKitItem {
   link_label?: string;
   link_label_en?: string;
   archivo_zip?: string | DirectusFile | null;
+  archivo_zip_url?: string | null;
 }
 
 export interface ClippingItem {
