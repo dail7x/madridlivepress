@@ -42,13 +42,20 @@ export const POST: APIRoute = async ({ request, url }) => {
     const origin = url.origin;
     const magicUrl = `${origin}/api/press-auth/verify-magic?token=${magicToken}&email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirectUrl)}`;
 
-    await sendPressAuthEmail({
+    const sent = await sendPressAuthEmail({
       email,
       nombre,
       code,
       magicUrl,
       isNewRegistration: true,
     });
+
+    if (!sent) {
+      return new Response(
+        JSON.stringify({ success: false, message: 'No se pudo enviar el correo de verificación. Inténtalo de nuevo en unos minutos.' }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
 
     return new Response(
       JSON.stringify({
