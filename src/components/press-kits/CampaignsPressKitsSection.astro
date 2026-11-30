@@ -1,0 +1,123 @@
+---
+import { CAMPANAS } from '@/data/estudios';
+import { association } from '@/lib/contacts';
+
+interface Props {
+  lang?: 'es' | 'en';
+}
+
+const { lang = 'es' } = Astro.props;
+const isEn = lang === 'en';
+
+const kindLabel = (kind: string) => {
+  if (!isEn) return kind;
+  if (kind === 'Campaña') return 'Campaign';
+  if (kind === 'Proyecto') return 'Project';
+  return kind;
+};
+
+const pressKitCards = [
+  ...CAMPANAS.filter((item) => item.kind === 'Campaña').map((item) => ({
+    kind: isEn ? 'Campaign Press Kit' : 'Press Kit · Campaña',
+    title: item.title,
+    description: isEn
+      ? 'Official campaign materials, logos and visual assets. ZIP package pending upload.'
+      : 'Materiales oficiales de la campaña, creatividades y recursos gráficos. Archivo ZIP pendiente de subir.',
+    href: item.href,
+    linkLabel: isEn ? 'View campaign' : 'Ver campaña',
+    subject: encodeURIComponent(`Solicitud Press Kit: ${item.title}`),
+  })),
+  {
+    kind: isEn ? 'Institutional Press Kit' : 'Press Kit · Institucional',
+    title: isEn ? 'Corporate Identity — Noche Madrid' : 'Imagen Corporativa — Noche Madrid',
+    description: isEn
+      ? 'Institutional logos, brand guidelines and corporate visual assets. ZIP package pending upload.'
+      : 'Logotipos institucionales, manual de marca e imagen corporativa de Noche Madrid. Archivo ZIP pendiente de subir.',
+    href: 'https://nochemadrid.org/',
+    linkLabel: isEn ? 'Official website' : 'Web oficial',
+    subject: encodeURIComponent('Solicitud Press Kit: Imagen Corporativa Noche Madrid'),
+  },
+];
+---
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12 border-b border-zinc-200">
+  <!-- Press Kit Cards: 3 Campaigns + 1 Institutional -->
+  <section class="space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div class="space-y-1">
+        <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-zinc-400">
+          {isEn ? 'Campaign & Institutional Press Kits' : 'Press Kits de Campañas e Imagen Corporativa'}
+        </h2>
+        <p class="font-sans text-sm text-zinc-600">
+          {isEn
+            ? 'Direct access to each campaign and institutional corporate identity kit.'
+            : 'Acceso directo a cada campaña y al kit institucional de imagen corporativa.'}
+        </p>
+      </div>
+      <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+        {pressKitCards.length} {isEn ? 'PRESS KITS' : 'RECUADROS DE PRESS KIT'}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {pressKitCards.map((card) => (
+        <article class="border border-zinc-200 bg-paper hover:border-zinc-950 transition-colors p-5 flex flex-col justify-between space-y-5">
+          <div class="space-y-2.5">
+            <span class="inline-block font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border border-zinc-200 bg-canvas text-zinc-700">
+              {card.kind}
+            </span>
+            <h3 class="font-display text-lg font-bold text-zinc-950 leading-snug">
+              {card.title}
+            </h3>
+            <p class="font-sans text-xs text-zinc-600 leading-relaxed">
+              {card.description}
+            </p>
+          </div>
+
+          <div class="pt-4 border-t border-zinc-100 space-y-2">
+            <a
+              href={card.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full bg-zinc-950 hover:bg-vermilion text-white font-mono text-[11px] uppercase tracking-wider font-bold py-2.5 px-3 flex items-center justify-between transition-colors"
+            >
+              <span>{card.linkLabel}</span>
+              <span>↗</span>
+            </a>
+            <a
+              href={`mailto:${association.email}?subject=${card.subject}`}
+              title={isEn ? 'ZIP package pending upload — click to request by email' : 'Archivo ZIP pendiente de subir — pulsa para solicitarlo por correo'}
+              class="w-full bg-canvas hover:bg-zinc-100 border border-dashed border-zinc-300 text-zinc-700 font-mono text-[10px] uppercase tracking-wider font-bold py-2 px-3 flex items-center justify-between transition-colors"
+            >
+              <span>{isEn ? 'Download / Request ZIP' : 'Descargar / Solicitar ZIP'}</span>
+              <span class="text-zinc-500">{isEn ? 'PENDING' : 'PENDIENTE'}</span>
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- Campaigns and Projects list (moved from Estudios) -->
+  <section class="space-y-4">
+    <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-zinc-400">
+      {isEn ? 'Campaigns and projects' : 'Campañas y proyectos'}
+    </h2>
+    <ul class="divide-y divide-zinc-200 border-y border-zinc-200">
+      {CAMPANAS.map((item) => (
+        <li class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center py-4">
+          <span class="sm:col-span-2 font-mono text-[11px] uppercase tracking-wider text-zinc-500">{kindLabel(item.kind)}</span>
+          <span class="sm:col-span-7 font-display text-base sm:text-lg font-semibold text-zinc-950">{item.title}</span>
+          <a
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="sm:col-span-3 sm:text-right font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:text-vermilion"
+          >
+            {isEn ? 'Open' : 'Abrir'} ↗
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</div>

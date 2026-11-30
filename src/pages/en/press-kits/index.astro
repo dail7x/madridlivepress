@@ -2,6 +2,7 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
+import CampaignsPressKitsSection from '@/components/press-kits/CampaignsPressKitsSection.astro';
 import { directus, getAssetUrl } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { RecursoPrensa } from '@/lib/directus';
@@ -48,14 +49,14 @@ const DEFAULT_KIT_THUMBS = [
 ---
 
 <Layout
-  title="Press Kits & Official Editorial Media Assets | Noche Madrid Press"
-  description="Download official high-resolution photography, 4K b-roll footage, statistical dossiers and vector brand assets for newsrooms."
+  title="Campaigns & Press Kits | Noche Madrid Press"
+  description="Campaigns, projects, corporate identity and official high-resolution photography, 4K b-roll footage, statistical dossiers and vector brand assets for newsrooms."
   lang="en"
 >
   <div class="w-full bg-paper">
     <WireframeHeader
-      title="PRESS KITS"
-      subtitle="Official media assets, 4K b-roll footage, high-resolution photography, and technical dossiers ready for editorial use."
+      title="CAMPAIGNS & PRESS KITS"
+      subtitle="Campaigns, projects, corporate identity, official media assets, 4K b-roll footage, and high-resolution photography ready for editorial use."
       badge={isAuthed ? '● ACCREDITED PRESS' : 'PRESS ASSETS'}
       updatedTime="HIGH RESOLUTION · BILINGUAL"
     />
@@ -88,6 +89,9 @@ const DEFAULT_KIT_THUMBS = [
         </div>
       )}
     </div>
+
+    <!-- Campaigns, Projects & Press Kit Cards -->
+    <CampaignsPressKitsSection lang="en" />
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

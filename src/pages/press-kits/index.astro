@@ -2,6 +2,7 @@
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
+import CampaignsPressKitsSection from '@/components/press-kits/CampaignsPressKitsSection.astro';
 import { directus, getAssetUrl } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { RecursoPrensa } from '@/lib/directus';
@@ -47,15 +48,15 @@ const DEFAULT_KIT_THUMBS = [
 ---
 
 <Layout
-  title="Press Kits Oficiales y Recursos Multimedia | Noche Madrid Press"
-  description="Materiales multimedia oficiales de alta resolución, B-roll en 4K, dossiers técnicos y recursos para redacciones internacionales."
+  title="Campañas y Press Kits Oficiales | Noche Madrid Press"
+  description="Campañas, proyectos, imagen corporativa, materiales multimedia oficiales de alta resolución, B-roll en 4K y dossiers técnicos para redacciones."
   lang="es"
 >
   <div class="w-full bg-paper">
-    <!-- Top Wireframe Header "PRESS KITS" -->
+    <!-- Top Wireframe Header "CAMPAÑAS Y PRESS KITS" -->
     <WireframeHeader
-      title="PRESS KITS"
-      subtitle="Materiales oficiales, B-roll en 4K, fotografía de alta resolución y dossiers técnicos para uso editorial."
+      title="CAMPAÑAS Y PRESS KITS"
+      subtitle="Campañas, proyectos, imagen corporativa, materiales oficiales, B-roll en 4K y fotografía de alta resolución para uso editorial."
       badge={isAuthed ? '● PRENSA ACREDITADA' : '24 RECURSOS DISPONIBLES'}
       updatedTime="ALTA RESOLUCIÓN · BILINGÜE"
     />
@@ -88,6 +89,9 @@ const DEFAULT_KIT_THUMBS = [
         </div>
       )}
     </div>
+
+    <!-- Campaigns, Projects & Press Kit Cards -->
+    <CampaignsPressKitsSection lang="es" />
 
     <!-- Filter Control Bar -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-b border-zinc-200">
