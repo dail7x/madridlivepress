@@ -3,6 +3,7 @@ import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
 import ExtraPressKitCards from '@/components/press-kits/ExtraPressKitCards.astro';
+import CollaborationsSection from '@/components/press-kits/CollaborationsSection.astro';
 
 export const prerender = false;
 
@@ -57,6 +58,8 @@ const isAuthed = !!pressUser;
         <ExtraPressKitCards lang="en" isAuthed={isAuthed} />
       </div>
     </div>
+
+    <CollaborationsSection lang="en" />
   </div>
 
   <!-- Global Modal for Downloads -->

@@ -1,5 +1,5 @@
 ---
-import { COLABORACIONES, ESTUDIOS_INTRO, ESTUDIOS_PDF, ESTUDIOS_SOURCE } from '@/data/estudios';
+import { ESTUDIOS_INTRO, ESTUDIOS_PDF } from '@/data/estudios';
 
 interface Props {
   lang?: 'es' | 'en';
@@ -9,24 +9,6 @@ interface Props {
 const { lang = 'es', isAuthed = false } = Astro.props;
 const isEn = lang === 'en';
 const intro = isEn ? ESTUDIOS_INTRO.en : ESTUDIOS_INTRO.es;
-
-const DEFAULT_STUDY_THUMBS = [
-  'https://images.unsplash.com/photo-1514306191717-452ec28c7814?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1574391884720-bbc3740c59d1?q=80&w=800&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=80&w=800&auto=format&fit=crop',
-];
-
-const kindLabel = (kind: string) => {
-  if (!isEn) return kind;
-  if (kind === 'Campaña') return 'Campaign';
-  if (kind === 'Proyecto') return 'Project';
-  if (kind === 'Estudio') return 'Study';
-  if (kind === 'Colaboración') return 'Collaboration';
-  return kind;
-};
 ---
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
@@ -38,118 +20,101 @@ const kindLabel = (kind: string) => {
       {intro.paragraphs.map((paragraph) => (
         <p>{paragraph}</p>
       ))}
-      <p class="font-mono text-[11px] text-zinc-500 uppercase tracking-wider">
-        {isEn ? 'Source' : 'Fuente'}:{' '}
-        <a href={ESTUDIOS_SOURCE.url} class="underline hover:text-vermilion" target="_blank" rel="noopener noreferrer">
-          {ESTUDIOS_SOURCE.title}
-        </a>
-        {' '}· {ESTUDIOS_SOURCE.publisher}
-      </p>
     </div>
     <aside class="lg:col-span-4 border border-zinc-200 bg-canvas p-5 font-mono text-xs text-zinc-600 space-y-2">
       <div class="font-bold text-zinc-950 uppercase tracking-widest">
-        {isEn ? 'What is listed' : 'Qué se recoge'}
+        {isEn ? 'In this section' : 'En esta sección'}
       </div>
-      <p>{isEn ? `${ESTUDIOS_PDF.length} studies and reports with their PDF.` : `${ESTUDIOS_PDF.length} estudios e informes con su PDF.`}</p>
-      <p>{isEn ? `${COLABORACIONES.length} campaigns with other organisations.` : `${COLABORACIONES.length} campañas de otras organizaciones.`}</p>
-      <p>{isEn ? 'No figures have been added beyond that page.' : 'No se añaden cifras que no estén en esa página.'}</p>
+      <p>{isEn ? `${ESTUDIOS_PDF.length} official studies and reports in PDF format.` : `${ESTUDIOS_PDF.length} estudios e informes oficiales en formato PDF.`}</p>
+      <p>{isEn ? 'Direct download available for accredited press.' : 'Descarga directa disponible para prensa acreditada.'}</p>
     </aside>
   </div>
 
-  <section class="space-y-4">
+  <section class="space-y-6">
     <div class="space-y-2">
       <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-zinc-400">
         {isEn ? 'Studies and reports' : 'Estudios y balances'}
       </h2>
       <p class="font-sans text-sm text-zinc-600 max-w-3xl">
         {isEn
-          ? 'PDF files linked from the “Estudios y balances” block on the source page. Titles are reproduced as published.'
-          : 'Archivos PDF enlazados en el bloque «Estudios y balances» de la página de origen. Los títulos se reproducen tal como están publicados.'}
+          ? 'Sector reports, tourism surveys and sociological studies published by Noche Madrid for consultation and download in PDF format.'
+          : 'Informes sectoriales, encuestas turísticas y estudios sociológicos publicados por Noche Madrid para su consulta y descarga en formato PDF.'}
       </p>
     </div>
+
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-      {ESTUDIOS_PDF.map((item, index) => {
-        const thumb = item.thumb || DEFAULT_STUDY_THUMBS[index % DEFAULT_STUDY_THUMBS.length];
-        return (
-          <article class="group border border-zinc-200 bg-paper hover:border-zinc-950 transition-all flex flex-col justify-between">
-            <div class="relative aspect-[16/10] overflow-hidden bg-zinc-100 border-b border-zinc-200">
+      {ESTUDIOS_PDF.map((item) => (
+        <article class="group border border-zinc-200 bg-paper hover:border-zinc-950 transition-all flex flex-col justify-between">
+          <!-- Editorial Cover with Noche Madrid Logo & Study Year -->
+          <div class="relative aspect-[16/10] overflow-hidden bg-canvas border-b border-zinc-200 p-5 flex flex-col justify-between">
+            <div
+              class="absolute inset-0 opacity-40 pointer-events-none"
+              style="background-image: linear-gradient(to right, #e4e4e7 1px, transparent 1px), linear-gradient(to bottom, #e4e4e7 1px, transparent 1px); background-size: 28px 28px;"
+            ></div>
+
+            <div class="relative z-10 flex items-start justify-between gap-3">
               <img
-                src={thumb}
-                alt={item.title}
-                class="w-full h-full object-cover filter contrast-105 group-hover:scale-105 transition-transform duration-500"
+                src="/images/logo-noche-madrid.png"
+                alt="Noche Madrid"
+                class="h-7 w-auto object-contain"
                 loading="lazy"
               />
-              <div class="absolute top-3 left-3 bg-paper/95 backdrop-blur-sm border border-zinc-200 font-mono text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider text-zinc-950">
-                PDF · NOCHE MADRID
-              </div>
+              <span class="bg-paper border border-zinc-950 font-mono text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider text-zinc-950">
+                PDF
+              </span>
             </div>
 
-            <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
-              <div class="space-y-2">
-                <span class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 block">
-                  {isEn ? 'OFFICIAL STUDY / REPORT' : 'ESTUDIO / INFORME OFICIAL'}
+            <div class="relative z-10 flex items-end justify-between gap-3 pt-4 border-t border-zinc-300/80">
+              <div class="space-y-1">
+                <span class="block w-6 h-0.5 bg-vermilion"></span>
+                <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-600 block">
+                  {item.tag || (isEn ? 'SECTOR STUDY' : 'ESTUDIO SECTORIAL')}
                 </span>
-                <h3 class="font-display text-base sm:text-lg font-bold text-zinc-950 group-hover:text-vermilion transition-colors leading-snug">
-                  {item.title}
-                </h3>
               </div>
-
-              <div class="pt-4 border-t border-zinc-100">
-                {isAuthed ? (
-                  <a
-                    href={encodeURI(item.href)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    download
-                    class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-3 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
-                  >
-                    <span>{isEn ? 'Download PDF' : 'Descargar PDF'}</span>
-                    <span>↓</span>
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    data-require-press-pass="true"
-                    class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-3 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
-                  >
-                    <span>{isEn ? 'Download (Press Pass)' : 'Descargar (Requiere Pase)'}</span>
-                    <span class="text-vermilion font-bold">🔒</span>
-                  </button>
-                )}
-              </div>
+              {item.year && (
+                <span class="font-display text-4xl sm:text-5xl font-black tracking-tight text-zinc-950 leading-none group-hover:text-vermilion transition-colors">
+                  {item.year}
+                </span>
+              )}
             </div>
-          </article>
-        );
-      })}
-    </div>
-  </section>
+          </div>
 
-  <section class="space-y-4">
-    <div class="space-y-2">
-      <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-zinc-400">
-        {isEn ? 'Campaigns with other organisations' : 'Campañas de otras organizaciones'}
-      </h2>
-      <p class="font-sans text-sm text-zinc-600 max-w-3xl">
-        {isEn
-          ? 'Noche Madrid also takes part in campaigns of organisations it collaborates with.'
-          : 'Noche Madrid también participa en campañas de otras organizaciones con las que colabora.'}
-      </p>
-    </div>
-    <ul class="divide-y divide-zinc-200 border-y border-zinc-200">
-      {COLABORACIONES.map((item) => (
-        <li class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center py-4">
-          <span class="sm:col-span-2 font-mono text-[11px] uppercase tracking-wider text-zinc-500">{kindLabel(item.kind)}</span>
-          <span class="sm:col-span-7 font-display text-sm sm:text-base font-semibold text-zinc-950">{item.title}</span>
-          <a
-            href={item.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="sm:col-span-3 sm:text-right font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:text-vermilion"
-          >
-            {isEn ? 'Open' : 'Abrir'} ↗
-          </a>
-        </li>
+          <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 block">
+                {isEn ? 'OFFICIAL STUDY / REPORT' : 'ESTUDIO / INFORME OFICIAL'}
+              </span>
+              <h3 class="font-display text-base sm:text-lg font-bold text-zinc-950 group-hover:text-vermilion transition-colors leading-snug">
+                {item.title}
+              </h3>
+            </div>
+
+            <div class="pt-4 border-t border-zinc-100">
+              {isAuthed ? (
+                <a
+                  href={encodeURI(item.href)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download
+                  class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-3 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
+                >
+                  <span>{isEn ? 'Download PDF' : 'Descargar PDF'}</span>
+                  <span>↓</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  data-require-press-pass="true"
+                  class="w-full bg-paper hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold py-3 px-4 flex items-center justify-between transition-all active:scale-[0.98]"
+                >
+                  <span>{isEn ? 'Download (Press Pass)' : 'Descargar (Requiere Pase)'}</span>
+                  <span class="text-vermilion font-bold">🔒</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </article>
       ))}
-    </ul>
+    </div>
   </section>
 </div>
