@@ -105,22 +105,28 @@ function sanitizeForWinAnsi(text: string): string {
     .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF\u20AC\u2013\u2014\u2022]/g, ' ');
 }
 
-function extractPageFontStyles(pdfDoc: PDFDocument, page: PDFPage): FontStyle[] {
+function extractDocumentFontStyles(pdfDoc: PDFDocument): FontStyle[] {
   const styles: FontStyle[] = [];
-  try {
-    const res = page.node.Resources();
-    const fonts = res?.lookup(PDFName.of('Font'), PDFDict);
-    if (!fonts) return styles;
-    for (const [, val] of fonts.entries()) {
-      const fdict = pdfDoc.context.lookup(val, PDFDict);
-      const baseFont = (fdict?.get(PDFName.of('BaseFont'))?.toString() || '').toLowerCase();
-      styles.push({
-        bold: /bold|black|heavy|semibold|demi/.test(baseFont),
-        italic: /italic|oblique/.test(baseFont),
-      });
+  const seenRefs = new Set<string>();
+  for (const page of pdfDoc.getPages()) {
+    try {
+      const res = page.node.Resources();
+      const fonts = res?.lookup(PDFName.of('Font'), PDFDict);
+      if (!fonts) continue;
+      for (const [, val] of fonts.entries()) {
+        const refKey = val.toString();
+        if (seenRefs.has(refKey)) continue;
+        seenRefs.add(refKey);
+        const fdict = pdfDoc.context.lookup(val, PDFDict);
+        const baseFont = (fdict?.get(PDFName.of('BaseFont'))?.toString() || '').toLowerCase();
+        styles.push({
+          bold: /bold|black|heavy|semibold|demi/.test(baseFont),
+          italic: /italic|oblique/.test(baseFont),
+        });
+      }
+    } catch {
+      // ignore
     }
-  } catch {
-    // ignore
   }
   return styles;
 }
@@ -296,7 +302,14 @@ function groupLinesIntoBlocks(lines: TextLine[], pageWidth: number): TextBlock[]
         Math.abs(prevLine.x + prevLine.width / 2 - pageWidth / 2) <= 22 && prevLine.width < pageWidth * 0.82;
       const sameColumn = Math.abs(current.x - line.x) <= 22 || (prevCentered && lineCentered);
 
-      if (!isBullet && sameFont && reasonableGap && sameColumn) {
+      const prevIsAllBoldHeading =
+        current.lines.length <= 2 &&
+        current.lines.every((l) => l.runs.every((r) => r.bold || !r.text.trim())) &&
+        current.lines[current.lines.length - 1].plainText.length < 75;
+      const nextStartsRegular = line.runs.some((r) => !r.bold && r.text.trim().length > 0);
+      const headingBoundary = prevIsAllBoldHeading && nextStartsRegular;
+
+      if (!isBullet && !headingBoundary && sameFont && reasonableGap && sameColumn) {
         current.lines.push(line);
         current.yBottom = line.y;
         current.x = Math.min(current.x, line.x);
@@ -470,8 +483,15 @@ function parseMarkupToWords(markup: string): StyledWord[] {
     else if (low === '</i>') italic = false;
     else if (tok) {
       const clean = sanitizeForWinAnsi(tok);
-      for (const w of clean.split(/\s+/).filter(Boolean)) {
-        words.push({ word: w, bold, italic });
+      const hasLeadingSpace = /^\s/.test(clean);
+      const parts = clean.split(/\s+/).filter(Boolean);
+      for (let pi = 0; pi < parts.length; pi++) {
+        const w = parts[pi];
+        if (pi === 0 && !hasLeadingSpace && /^[,.;:!?)\]]+$/.test(w) && words.length > 0) {
+          words[words.length - 1].word += w;
+        } else {
+          words.push({ word: w, bold, italic });
+        }
       }
     }
   }
@@ -542,18 +562,18 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
     boldItalic: await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique),
   };
 
+  const docFontStyles = extractDocumentFontStyles(pdfDoc);
   const pages = pdfDoc.getPages();
 
   for (let pageIdx = 0; pageIdx < pages.length; pageIdx++) {
     const pdfLibPage = pages[pageIdx];
     const { width: pageWidth } = pdfLibPage.getSize();
-    const pageFontStyles = extractPageFontStyles(pdfDoc, pdfLibPage);
 
     const proxyPage = await pdfProxy.getPage(pageIdx + 1);
     const textContent = await proxyPage.getTextContent();
     const lines = buildLinesFromItems(
       textContent.items as any[],
-      pageFontStyles,
+      docFontStyles,
       (textContent as any).styles || {}
     );
     if (lines.length === 0) continue;
@@ -616,7 +636,7 @@ async function translateOriginalPdfInPlace(sourcePdfId: string): Promise<Buffer>
           const extra = availableWidth - wordsOnlyWidth;
           const justifiedGap = extra / (lineWords.length - 1);
           // Only justify if the gap is reasonable (avoid giant river gaps)
-          if (justifiedGap >= spaceW * 0.8 && justifiedGap <= spaceW * 4.5) {
+          if (justifiedGap >= spaceW * 0.85 && justifiedGap <= spaceW * 2.3) {
             wordGap = justifiedGap;
           }
         }
