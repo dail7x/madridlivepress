@@ -144,6 +144,7 @@ const readRuntimeEnv = (key: string): string =>
   (process.env[key] ?? (import.meta as any).env?.[key] ?? '').toString().trim();
 
 const gaMeasurementId = readRuntimeEnv('PUBLIC_GA_MEASUREMENT_ID') || readRuntimeEnv('GA_MEASUREMENT_ID');
+const gtmId = readRuntimeEnv('PUBLIC_GTM_ID') || readRuntimeEnv('GTM_ID');
 const googleSiteVerification = readRuntimeEnv('PUBLIC_GOOGLE_SITE_VERIFICATION') || readRuntimeEnv('GOOGLE_SITE_VERIFICATION');
 const bingSiteVerification = readRuntimeEnv('PUBLIC_BING_SITE_VERIFICATION') || readRuntimeEnv('BING_SITE_VERIFICATION');
 
@@ -262,6 +263,17 @@ const organizationSchema = {
 
     <!-- Global Entity & AEO/GEO Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+
+    <!-- Google Tag Manager -->
+    {gtmId && (
+      <script is:inline define:vars={{ gtmId }}>
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer',gtmId);
+      </script>
+    )}
 
     <!-- Google Analytics 4 (View Transitions compatible) -->
     {gaMeasurementId && (
