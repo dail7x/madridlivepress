@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { requireApiSharedSecret } from '@/lib/apiSharedSecret';
 import { translateAndGenerateEnglishPdf } from '@/lib/pdfTranslator';
+import { submitUrlsToIndexNow } from '@/lib/indexNow';
 
 export const prerender = false;
 
@@ -279,6 +280,14 @@ Output raw JSON only. Do not include markdown codeblocks or conversational text.
         console.warn('Could not auto-generate English PDF:', pdfErr);
         pdfResult = { error: pdfErr.message };
       }
+    }
+
+    // 6. Notify IndexNow of published ES + EN URLs
+    if (item.slug) {
+      await submitUrlsToIndexNow([
+        `https://nochemadridpress.com/notasdeprensa/${encodeURIComponent(item.slug)}`,
+        `https://nochemadridpress.com/en/news/${encodeURIComponent(updatePayload.slug_en)}`,
+      ]).catch(() => {});
     }
 
     return new Response(

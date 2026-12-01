@@ -2,6 +2,7 @@ import zlib from 'node:zlib';
 import { PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from 'pdf-lib';
 import { extractText, getDocumentProxy } from 'unpdf';
 import { translateAndGenerateEnglishPdf } from '@/lib/pdfTranslator';
+import { submitUrlsToIndexNow } from '@/lib/indexNow';
 
 const DIRECTUS_URL = (process.env.DIRECTUS_URL || 'https://mlpdirectus.116.203.118.1.sslip.io').replace(/\/$/, '');
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN || 'mlp_secret_directus_token_2026';
@@ -409,6 +410,14 @@ Output ONLY valid JSON with EXACTLY these keys:
   } catch (err) {
     console.warn('Auto-create campanas_prensa draft skipped:', err);
   }
+
+  // 9. Notify IndexNow (Bing / AI Search) of new ES + EN URLs
+  await submitUrlsToIndexNow([
+    `https://nochemadridpress.com/notasdeprensa/${encodeURIComponent(slugEs)}`,
+    `https://nochemadridpress.com/en/news/${encodeURIComponent(slugEn)}`,
+    'https://nochemadridpress.com/notasdeprensa',
+    'https://nochemadridpress.com/en/news',
+  ]).catch(() => {});
 
   return {
     id: articleId,
