@@ -145,6 +145,7 @@ const readRuntimeEnv = (key: string): string =>
 
 const gaMeasurementId = readRuntimeEnv('PUBLIC_GA_MEASUREMENT_ID') || readRuntimeEnv('GA_MEASUREMENT_ID');
 const gtmId = readRuntimeEnv('PUBLIC_GTM_ID') || readRuntimeEnv('GTM_ID');
+const clarityId = readRuntimeEnv('PUBLIC_CLARITY_ID') || readRuntimeEnv('CLARITY_ID');
 const googleSiteVerification = readRuntimeEnv('PUBLIC_GOOGLE_SITE_VERIFICATION') || readRuntimeEnv('GOOGLE_SITE_VERIFICATION');
 const bingSiteVerification = readRuntimeEnv('PUBLIC_BING_SITE_VERIFICATION') || readRuntimeEnv('BING_SITE_VERIFICATION');
 
@@ -308,6 +309,17 @@ const organizationSchema = {
           }
         </script>
       </>
+    )}
+
+    <!-- Microsoft Clarity -->
+    {clarityId && (
+      <script is:inline define:vars={{ clarityId }}>
+        (function(c,l,a,r,i,t,y){
+          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", clarityId);
+      </script>
     )}
 
     <!-- Astro View Transitions for Instant App-Like Navigation -->
