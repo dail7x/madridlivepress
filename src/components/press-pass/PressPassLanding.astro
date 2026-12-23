@@ -13,35 +13,35 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
 <div class="w-full bg-paper text-ink" data-press-pass-root data-locale={config.locale}>
   <!-- ARCHITECTURAL WIREFRAME HEADER (Faithful to nochemadridpress.com) -->
   <section class="w-full bg-paper border-b border-zinc-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-5">
-      <div class="w-full h-10 sm:h-14 lg:h-18 overflow-hidden flex items-end select-none pointer-events-none">
-        <span class="font-display font-black uppercase text-4xl sm:text-6xl lg:text-7xl xl:text-[5.25rem] tracking-tight leading-none text-wireframe block translate-y-1 sm:translate-y-2 whitespace-nowrap">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-5">
+      <div class="w-full h-8 sm:h-14 lg:h-18 overflow-hidden flex items-end select-none pointer-events-none">
+        <span class="font-display font-black uppercase text-[2.15rem] sm:text-6xl lg:text-7xl xl:text-[5.25rem] tracking-tight leading-none text-wireframe block translate-y-1 sm:translate-y-2 whitespace-nowrap">
           {wireframeTitle}
         </span>
       </div>
 
       <!-- Hairline Status Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 pt-2 pb-2.5 border-b border-zinc-200">
-        <div class="flex items-center gap-2 font-mono text-[11px] text-zinc-600 uppercase tracking-wider">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 sm:gap-1.5 pt-1.5 sm:pt-2 pb-1.5 sm:pb-2.5 border-b border-zinc-200">
+        <div class="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] text-zinc-600 uppercase tracking-wider">
           <span class="w-2 h-2 rounded-full bg-vermilion inline-block shrink-0"></span>
           <span class="font-bold text-zinc-950">{hero.statusLabel || 'SALA DE PRENSA EN DIRECTO'}</span>
           <span class="text-zinc-300">·</span>
           <span>NOCHEMADRID</span>
         </div>
 
-        <div class="font-mono text-[11px] text-zinc-500 uppercase tracking-wider">
+        <div class="font-mono text-[10px] sm:text-[11px] text-zinc-500 uppercase tracking-wider">
           {hero.statusSubLabel || '100% GRATUITO · VALIDACIÓN < 24H'}
         </div>
       </div>
     </div>
 
     <!-- HERO GRID BOX (Inspired by MANIFIESTO / 001 on homepage) -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-10 sm:pb-14">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-8 sm:pb-14">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch">
         <!-- Left Column: Manifesto-style Hero Box -->
         <div class="lg:col-span-7 border border-zinc-200 bg-paper flex flex-col justify-between">
-          <div class="p-6 sm:p-8 lg:p-10 flex-1 flex flex-col justify-between space-y-6">
-            <div class="space-y-4 sm:space-y-5">
+          <div class="p-4 sm:p-8 lg:p-10 flex-1 flex flex-col justify-between space-y-3 sm:space-y-6">
+            <div class="space-y-2.5 sm:space-y-5">
               <!-- Eyebrow with Vermilion Underline -->
               <div class="inline-block">
                 <span class="font-mono text-[10px] sm:text-[11px] font-bold text-zinc-950 uppercase tracking-widest block">
@@ -51,7 +51,7 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
               </div>
 
               <!-- Bold Black Uppercase Headline with Vermilion Dot -->
-              <h1 class="font-display font-black uppercase text-3xl sm:text-4xl lg:text-[2.85rem] text-zinc-950 leading-[1.04] tracking-tight">
+              <h1 class="font-display font-black uppercase text-[1.6rem] sm:text-4xl lg:text-[2.85rem] text-zinc-950 leading-[1.03] tracking-tight">
                 {hero.title}{hero.titleHighlight.endsWith('.') ? (
                   <>
                     <span>{hero.titleHighlight.slice(0, -1)}</span>
@@ -66,32 +66,32 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
               </h1>
 
               <!-- Clean Editorial Subtitle -->
-              <p class="font-sans text-sm sm:text-base text-zinc-600 leading-relaxed max-w-2xl">
+              <p class="font-sans text-[13px] sm:text-base text-zinc-600 leading-snug sm:leading-relaxed max-w-2xl">
                 {hero.subtitle}
               </p>
 
               <!-- Sharp Swiss Hairline Pre-Qualification Label -->
-              <div class="inline-flex items-center gap-2 border border-zinc-950 bg-paper px-3 py-1.5">
+              <div class="inline-flex items-center gap-2 border border-zinc-950 bg-paper px-2.5 py-1 sm:px-3 sm:py-1.5">
                 <span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0"></span>
-                <span class="font-mono text-[10px] font-bold tracking-[0.12em] text-zinc-950 uppercase">
+                <span class="font-mono text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.12em] text-zinc-950 uppercase leading-tight">
                   {hero.preQualification}
                 </span>
               </div>
             </div>
 
             <!-- Action Buttons (Sharp 0px Swiss Rectangles) -->
-            <div class="flex flex-wrap items-center gap-3 pt-2 font-mono text-xs">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3 pt-1 sm:pt-2 font-mono text-xs">
               <a
                 href="#solicitar-pase"
                 data-hero-cta
-                class="bg-zinc-950 hover:bg-vermilion text-white font-bold px-5 py-3 uppercase tracking-wider transition-colors inline-flex items-center gap-2 text-[11px] sm:text-xs"
+                class="bg-zinc-950 hover:bg-vermilion text-white font-bold px-4 py-2.5 sm:px-5 sm:py-3 uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs"
               >
                 <span>{hero.ctaLabel}</span>
                 <span aria-hidden="true">↗</span>
               </a>
               <a
                 href="#beneficios"
-                class="border border-zinc-950 bg-paper hover:bg-zinc-100 text-zinc-950 font-bold px-5 py-3 uppercase tracking-wider transition-colors inline-flex items-center gap-2 text-[11px] sm:text-xs"
+                class="border border-zinc-950 bg-paper hover:bg-zinc-100 text-zinc-950 font-bold px-4 py-2.5 sm:px-5 sm:py-3 uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs"
               >
                 <span>{hero.secondaryCtaLabel || 'VER BENEFICIOS'}</span>
                 <span aria-hidden="true">↓</span>
@@ -100,7 +100,7 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
           </div>
 
           <!-- Metadata Footer Strip -->
-          <div class="border-t border-zinc-200 bg-canvas px-6 sm:px-8 py-2.5 flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-[11px] text-zinc-600 tracking-wider uppercase">
+          <div class="border-t border-zinc-200 bg-canvas px-4 sm:px-8 py-2 sm:py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3 font-mono text-[9.5px] sm:text-[11px] text-zinc-600 tracking-wider uppercase">
             {(hero.metadataStrip || ['100% GRATUITO', 'SOLO PRENSA Y CREADORES', 'QR / WALLET', 'VALIDACIÓN < 24H']).map((item, idx) => (
               <>
                 {idx > 0 && <span class="text-zinc-300">|</span>}
