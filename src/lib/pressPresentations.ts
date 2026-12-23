@@ -16,7 +16,7 @@ export const ARTICLE_BODY_CLASSES =
 
 const PRESENTATIONS_BY_SLUG: Record<string, PressPresentation> = {
   'casi-ocho-de-cada-diez-usuarios-en-madrid-piden-reforzar-el-transporte-publico-nocturno-en-navidad': {
-    url: 'https://xn--espaadenoche-dhb.es/wp-content/uploads/barometro-movilidad-nocturna-presentacion-prensa.pdf',
+    url: 'https://mlpdirectus.116.203.118.1.sslip.io/assets/9e896480-1118-474b-9cca-0d47477a2a46',
     filename: 'barometro-movilidad-nocturna-presentacion-prensa.pdf',
     titleEs: 'Presentación de prensa · Barómetro de Movilidad Nocturna',
     titleEn: 'Press presentation · Nighttime Mobility Barometer',
