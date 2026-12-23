@@ -1,5 +1,21 @@
 import { defineMiddleware } from 'astro:middleware';
 import { verifySessionToken, isSearchOrAiBot } from '@/lib/pressAuth';
+import { SHOW_MEMBER_DIRECTORY } from '@/lib/features';
+import { isPreviewRequest } from '@/lib/directus';
+
+const HIDDEN_DIRECTORY_PREFIXES = [
+  '/directorio',
+  '/salas',
+  '/en/directory',
+  '/en/directorio',
+];
+
+function isHiddenDirectoryPath(pathname: string): boolean {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  return HIDDEN_DIRECTORY_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
+  );
+}
 
 const RATE_LIMIT_PATHS = new Set([
   '/api/press-auth/request-otp',
@@ -28,6 +44,12 @@ function checkRateLimit(ip: string, path: string): boolean {
 }
 
 export const onRequest = defineMiddleware(async ({ request, cookies, locals, url }, next) => {
+  // 0. Temporarily redirect hidden directory routes to home (302) unless in Directus preview
+  if (!SHOW_MEMBER_DIRECTORY && !isPreviewRequest(url, cookies) && isHiddenDirectoryPath(url.pathname)) {
+    const targetPath = url.pathname.toLowerCase().startsWith('/en/') ? '/en' : '/';
+    return Response.redirect(new URL(targetPath, url), 302);
+  }
+
   // 1. Rate-limit public form & OTP endpoints
   if (request.method === 'POST' && RATE_LIMIT_PATHS.has(url.pathname)) {
     const clientIp =
