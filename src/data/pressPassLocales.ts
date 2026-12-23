@@ -138,7 +138,7 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       walletGoogle: 'Google Wallet',
     },
     benefitsSection: {
-      eyebrow: 'BENEFICIOS CONFIRMADOS',
+      eyebrow: 'BENEFICIOS',
       title: 'Todo lo que incluye tu Pase Digital de Prensa.',
       subtitle:
         'Una sola acreditación gratuita para trabajar con información de primera mano desde la sala de prensa oficial del ocio nocturno y la cultura de Madrid.',
@@ -334,7 +334,7 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       walletGoogle: 'Google Wallet',
     },
     benefitsSection: {
-      eyebrow: 'CONFIRMED BENEFITS',
+      eyebrow: 'BENEFITS',
       title: 'Everything included with your Digital Press Pass.',
       subtitle:
         'One free credential to report with first-hand material straight from the official pressroom for Madrid nightlife and culture.',
@@ -527,7 +527,7 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       walletGoogle: 'Google Wallet',
     },
     benefitsSection: {
-      eyebrow: 'VANTAGGI CONFERMATI',
+      eyebrow: 'VANTAGGI',
       title: 'Tutto ciò che include il tuo Pass Stampa Digitale.',
       subtitle:
         'Un’unica credenziale gratuita per lavorare con fonti e materiali di prima mano dalla sala stampa ufficiale della vita notturna e culturale di Madrid.',
@@ -711,7 +711,7 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       walletGoogle: 'Google Wallet',
     },
     benefitsSection: {
-      eyebrow: 'AVANTAGES CONFIRMÉS',
+      eyebrow: 'AVANTAGES',
       title: 'Tout ce qui est inclus avec votre Pass Presse Numérique.',
       subtitle:
         'Une seule accréditation gratuite pour travailler avec des sources officielles depuis la salle de presse de la vie nocturne et culturelle de Madrid.',
@@ -895,7 +895,7 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       walletGoogle: 'Google Wallet',
     },
     benefitsSection: {
-      eyebrow: 'BESTÄTIGTE VORTEILE',
+      eyebrow: 'VORTEILE',
       title: 'Alles, was Ihr Digitaler Presseausweis enthält.',
       subtitle:
         'Eine einzige kostenlose Akkreditierung für verlässliche Informationen aus erster Hand direkt aus der offiziellen Pressestelle für Madrids Nachtleben und Kultur.',
