@@ -1,0 +1,17 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import PressPassLanding from '@/components/press-pass/PressPassLanding.astro';
+import { PRESS_PASS_LOCALES } from '@/data/pressPassLocales';
+
+export const prerender = false;
+
+const config = PRESS_PASS_LOCALES['fr'];
+---
+
+<Layout
+  title={config.meta.title}
+  description={config.meta.description}
+  lang={config.htmlLang}
+>
+  <PressPassLanding config={config} />
+</Layout>
