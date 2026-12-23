@@ -47,7 +47,10 @@ export const onRequest = defineMiddleware(async ({ request, cookies, locals, url
   // 0. Temporarily redirect hidden directory routes to home (302) unless in Directus preview
   if (!SHOW_MEMBER_DIRECTORY && !isPreviewRequest(url, cookies) && isHiddenDirectoryPath(url.pathname)) {
     const targetPath = url.pathname.toLowerCase().startsWith('/en/') ? '/en' : '/';
-    return Response.redirect(new URL(targetPath, url), 302);
+    return new Response(null, {
+      status: 302,
+      headers: { Location: targetPath },
+    });
   }
 
   // 1. Rate-limit public form & OTP endpoints
