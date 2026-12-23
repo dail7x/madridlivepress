@@ -10,7 +10,7 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
-  lang?: 'es' | 'en' | 'it' | 'fr';
+  lang?: 'es' | 'en' | 'it' | 'fr' | 'de';
   type?: 'website' | 'article';
   publishedTime?: string;
   modifiedTime?: string;
@@ -87,6 +87,7 @@ const localeMap: Record<string, string> = {
   en: 'en_US',
   it: 'it_IT',
   fr: 'fr_FR',
+  de: 'de_DE',
 };
 const currentLocale = localeMap[lang] || 'es_ES';
 const alternateLocales = Object.entries(localeMap)

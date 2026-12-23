@@ -17,6 +17,14 @@ const STATIC_PAIRS: Array<[string, string]> = [
   ['/sobre-nosotros', '/en/about'],
 ];
 
+const PRESS_PASS_CLUSTER: Array<{ hreflang: string; path: string }> = [
+  { hreflang: 'es-419', path: '/latam/pase-prensa' },
+  { hreflang: 'en', path: '/en/press-pass' },
+  { hreflang: 'it', path: '/it/pass-stampa' },
+  { hreflang: 'fr', path: '/fr/pass-presse' },
+  { hreflang: 'de', path: '/de/presseausweis' },
+];
+
 function xmlEscape(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -88,6 +96,20 @@ export const GET: APIRoute = async ({ site }) => {
     <loc>${xmlEscape(loc)}</loc>${lastmodTag}${alternates}
   </url>`);
   });
+
+  const pressPassAlternates = [
+    ...PRESS_PASS_CLUSTER.map(
+      ({ hreflang, path }) =>
+        `\n    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${xmlEscape(absolute(origin, path))}" />`
+    ),
+    `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(absolute(origin, '/en/press-pass'))}" />`,
+  ].join('');
+
+  urls.push(
+    ...PRESS_PASS_CLUSTER.map(({ path }) => `  <url>
+    <loc>${xmlEscape(absolute(origin, path))}</loc>${pressPassAlternates}
+  </url>`)
+  );
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

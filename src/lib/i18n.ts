@@ -1,7 +1,7 @@
-export type Locale = 'es' | 'en' | 'it' | 'fr';
+export type Locale = 'es' | 'en' | 'it' | 'fr' | 'de';
 
 export const defaultLocale: Locale = 'es';
-export const locales: Locale[] = ['es', 'en', 'it', 'fr'];
+export const locales: Locale[] = ['es', 'en', 'it', 'fr', 'de'];
 
 export const translations = {
   es: {
@@ -371,6 +371,7 @@ export const translations = {
 };
 
 export function useTranslations(lang?: string) {
-  const currentLang: Locale = (lang === 'en' || lang === 'it' || lang === 'fr') ? lang : 'es';
-  return translations[currentLang];
+  if (lang === 'en' || lang === 'it' || lang === 'fr') return translations[lang];
+  if (lang === 'de') return translations.en;
+  return translations.es;
 }

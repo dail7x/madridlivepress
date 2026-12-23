@@ -1,0 +1,804 @@
+---
+import type { PressPassLocaleConfig } from '@/data/pressPassLocales';
+
+interface Props {
+  config: PressPassLocaleConfig;
+}
+
+const { config } = Astro.props;
+const { hero, passCard, benefitsSection, qualificationSection, formSection } = config;
+const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
+---
+
+<div class="w-full bg-paper text-ink" data-press-pass-root data-locale={config.locale}>
+  <!-- ARCHITECTURAL WIREFRAME HEADER (Faithful to nochemadridpress.com) -->
+  <section class="w-full bg-paper border-b border-zinc-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-5">
+      <div class="w-full h-10 sm:h-14 lg:h-18 overflow-hidden flex items-end select-none pointer-events-none">
+        <span class="font-display font-black uppercase text-4xl sm:text-6xl lg:text-7xl xl:text-[5.25rem] tracking-tight leading-none text-wireframe block translate-y-1 sm:translate-y-2 whitespace-nowrap">
+          {wireframeTitle}
+        </span>
+      </div>
+
+      <!-- Hairline Status Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 pt-2 pb-2.5 border-b border-zinc-200">
+        <div class="flex items-center gap-2 font-mono text-[11px] text-zinc-600 uppercase tracking-wider">
+          <span class="w-2 h-2 rounded-full bg-vermilion inline-block shrink-0"></span>
+          <span class="font-bold text-zinc-950">{hero.statusLabel || 'SALA DE PRENSA EN DIRECTO'}</span>
+          <span class="text-zinc-300">·</span>
+          <span>NOCHEMADRID</span>
+        </div>
+
+        <div class="font-mono text-[11px] text-zinc-500 uppercase tracking-wider">
+          {hero.statusSubLabel || '100% GRATUITO · VALIDACIÓN < 24H'}
+        </div>
+      </div>
+    </div>
+
+    <!-- HERO GRID BOX (Inspired by MANIFIESTO / 001 on homepage) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-10 sm:pb-14">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <!-- Left Column: Manifesto-style Hero Box -->
+        <div class="lg:col-span-7 border border-zinc-200 bg-paper flex flex-col justify-between">
+          <div class="p-6 sm:p-8 lg:p-10 flex-1 flex flex-col justify-between space-y-6">
+            <div class="space-y-4 sm:space-y-5">
+              <!-- Eyebrow with Vermilion Underline -->
+              <div class="inline-block">
+                <span class="font-mono text-[10px] sm:text-[11px] font-bold text-zinc-950 uppercase tracking-widest block">
+                  {hero.eyebrowCode || 'PASE DIGITAL / 001'}
+                </span>
+                <span class="block h-0.5 w-full bg-vermilion mt-1"></span>
+              </div>
+
+              <!-- Bold Black Uppercase Headline with Vermilion Dot -->
+              <h1 class="font-display font-black uppercase text-3xl sm:text-4xl lg:text-[2.85rem] text-zinc-950 leading-[1.04] tracking-tight">
+                {hero.title}{hero.titleHighlight.endsWith('.') ? (
+                  <>
+                    <span>{hero.titleHighlight.slice(0, -1)}</span>
+                    <span class="text-vermilion">.</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{hero.titleHighlight}</span>
+                    <span class="text-vermilion">.</span>
+                  </>
+                )}
+              </h1>
+
+              <!-- Clean Editorial Subtitle -->
+              <p class="font-sans text-sm sm:text-base text-zinc-600 leading-relaxed max-w-2xl">
+                {hero.subtitle}
+              </p>
+
+              <!-- Sharp Swiss Hairline Pre-Qualification Label -->
+              <div class="inline-flex items-center gap-2 border border-zinc-950 bg-paper px-3 py-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0"></span>
+                <span class="font-mono text-[10px] font-bold tracking-[0.12em] text-zinc-950 uppercase">
+                  {hero.preQualification}
+                </span>
+              </div>
+            </div>
+
+            <!-- Action Buttons (Sharp 0px Swiss Rectangles) -->
+            <div class="flex flex-wrap items-center gap-3 pt-2 font-mono text-xs">
+              <a
+                href="#solicitar-pase"
+                data-hero-cta
+                class="bg-zinc-950 hover:bg-vermilion text-white font-bold px-5 py-3 uppercase tracking-wider transition-colors inline-flex items-center gap-2 text-[11px] sm:text-xs"
+              >
+                <span>{hero.ctaLabel}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a
+                href="#beneficios"
+                class="border border-zinc-950 bg-paper hover:bg-zinc-100 text-zinc-950 font-bold px-5 py-3 uppercase tracking-wider transition-colors inline-flex items-center gap-2 text-[11px] sm:text-xs"
+              >
+                <span>{hero.secondaryCtaLabel || 'VER BENEFICIOS'}</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Metadata Footer Strip -->
+          <div class="border-t border-zinc-200 bg-canvas px-6 sm:px-8 py-2.5 flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-[11px] text-zinc-600 tracking-wider uppercase">
+            {(hero.metadataStrip || ['100% GRATUITO', 'SOLO PRENSA Y CREADORES', 'QR / WALLET', 'VALIDACIÓN < 24H']).map((item, idx) => (
+              <>
+                {idx > 0 && <span class="text-zinc-300">|</span>}
+                <span>{item}</span>
+              </>
+            ))}
+          </div>
+        </div>
+
+        <!-- Right Column: Architectural Flat Matte Digital Press Pass Specimen Card -->
+        <div class="lg:col-span-5 flex flex-col justify-between">
+          <div
+            class="h-full border border-zinc-950 bg-zinc-950 text-white flex flex-col justify-between"
+            aria-label="Vista previa de la credencial digital Noche Madrid Press"
+          >
+            <!-- Top Vermilion Rule -->
+            <div class="h-[3px] w-full bg-vermilion"></div>
+
+            <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
+              <!-- Card Header -->
+              <div class="flex items-start justify-between gap-4 pb-5 border-b border-zinc-800">
+                <div class="flex items-center gap-3">
+                  <!-- Crisp Inline SVG NMP Square Wireframe Mark with Vermilion Dot -->
+                  <svg class="w-10 h-10 shrink-0" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="1" y="1" width="38" height="38" stroke="#ffffff" stroke-width="1.5" />
+                    <path d="M8.5 27V13H11.8L17.2 21.8V13H20V27H16.8L11.3 18V27H8.5Z" fill="#ffffff" />
+                    <path d="M22.5 27V13H26.8C29.4 13 31 14.3 31 16.9C31 19.5 29.4 20.8 26.8 20.8H25.2V27H22.5ZM25.2 18.6H26.6C27.7 18.6 28.3 18 28.3 16.9C28.3 15.8 27.7 15.2 26.6 15.2H25.2V18.6Z" fill="#ffffff" />
+                    <circle cx="32.5" cy="26.5" r="3" fill="#E11D48" />
+                  </svg>
+                  <div>
+                    <p class="font-mono text-[10px] font-bold tracking-[0.18em] text-zinc-400 uppercase leading-tight">
+                      {passCard.badge}
+                    </p>
+                    <p class="font-display text-sm font-black tracking-tight text-white uppercase mt-0.5">
+                      {passCard.title}<span class="text-vermilion">.</span>
+                    </p>
+                  </div>
+                </div>
+                <span class="font-mono text-[9px] font-bold tracking-[0.14em] uppercase px-2 py-1 border border-zinc-700 text-zinc-200 shrink-0">
+                  PRESS
+                </span>
+              </div>
+
+              <!-- Pass Metadata Grid -->
+              <div class="grid grid-cols-2 gap-x-4 gap-y-4 py-1 border-b border-zinc-800 pb-5">
+                <div>
+                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.holderLabel}</p>
+                  <p class="font-mono text-xs font-bold text-white mt-1">{passCard.holderValue}</p>
+                </div>
+                <div>
+                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.accessLabel}</p>
+                  <p class="font-mono text-xs font-bold text-white mt-1">{passCard.accessValue}</p>
+                </div>
+                <div>
+                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.idLabel}</p>
+                  <p class="font-mono text-xs font-semibold text-zinc-300 mt-1">{passCard.idValue}</p>
+                </div>
+                <div>
+                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.validLabel}</p>
+                  <p class="font-mono text-xs font-semibold text-zinc-300 mt-1">{passCard.validValue}</p>
+                </div>
+              </div>
+
+              <!-- QR Verification Block -->
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex flex-col gap-2 min-w-0">
+                  <div class="inline-flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0"></span>
+                    <span class="font-mono text-[10px] font-bold tracking-[0.14em] text-white uppercase">
+                      {passCard.verifiedTag}
+                    </span>
+                  </div>
+                  <p class="font-mono text-[10px] text-zinc-400 leading-relaxed">
+                    {passCard.subtitle} · QR / APPLE &amp; GOOGLE WALLET
+                  </p>
+                </div>
+
+                <!-- Crisp Flat Black & White Inline SVG QR Pattern -->
+                <div class="bg-paper p-2 shrink-0 border border-zinc-200">
+                  <svg class="w-20 h-20" viewBox="0 0 29 29" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <!-- Finder TL -->
+                    <rect x="0" y="0" width="7" height="7" fill="#09090b" />
+                    <rect x="1" y="1" width="5" height="5" fill="#ffffff" />
+                    <rect x="2" y="2" width="3" height="3" fill="#09090b" />
+                    <!-- Finder TR -->
+                    <rect x="22" y="0" width="7" height="7" fill="#09090b" />
+                    <rect x="23" y="1" width="5" height="5" fill="#ffffff" />
+                    <rect x="24" y="2" width="3" height="3" fill="#09090b" />
+                    <!-- Finder BL -->
+                    <rect x="0" y="22" width="7" height="7" fill="#09090b" />
+                    <rect x="1" y="23" width="5" height="5" fill="#ffffff" />
+                    <rect x="2" y="24" width="3" height="3" fill="#09090b" />
+                    <!-- Timing & Data modules -->
+                    <rect x="9" y="1" width="1" height="1" fill="#09090b" />
+                    <rect x="11" y="1" width="2" height="1" fill="#09090b" />
+                    <rect x="15" y="1" width="1" height="2" fill="#09090b" />
+                    <rect x="18" y="1" width="2" height="2" fill="#09090b" />
+                    <rect x="9" y="4" width="2" height="2" fill="#09090b" />
+                    <rect x="13" y="3" width="2" height="2" fill="#09090b" />
+                    <rect x="17" y="5" width="3" height="1" fill="#09090b" />
+                    <rect x="1" y="9" width="2" height="1" fill="#09090b" />
+                    <rect x="5" y="9" width="2" height="2" fill="#09090b" />
+                    <rect x="9" y="8" width="1" height="3" fill="#09090b" />
+                    <rect x="11" y="9" width="3" height="1" fill="#09090b" />
+                    <rect x="16" y="8" width="2" height="2" fill="#09090b" />
+                    <rect x="20" y="9" width="2" height="2" fill="#09090b" />
+                    <rect x="24" y="9" width="2" height="1" fill="#09090b" />
+                    <rect x="27" y="9" width="2" height="2" fill="#09090b" />
+                    <rect x="0" y="12" width="1" height="3" fill="#09090b" />
+                    <rect x="3" y="12" width="2" height="2" fill="#09090b" />
+                    <rect x="7" y="13" width="2" height="1" fill="#09090b" />
+                    <!-- Center accent square -->
+                    <rect x="12" y="12" width="5" height="5" fill="#E11D48" />
+                    <rect x="13" y="13" width="3" height="3" fill="#ffffff" />
+                    <rect x="14" y="14" width="1" height="1" fill="#09090b" />
+                    <rect x="19" y="12" width="2" height="3" fill="#09090b" />
+                    <rect x="23" y="13" width="3" height="1" fill="#09090b" />
+                    <rect x="27" y="14" width="2" height="2" fill="#09090b" />
+                    <rect x="1" y="17" width="3" height="2" fill="#09090b" />
+                    <rect x="6" y="17" width="2" height="2" fill="#09090b" />
+                    <rect x="9" y="16" width="2" height="3" fill="#09090b" />
+                    <rect x="13" y="19" width="2" height="2" fill="#09090b" />
+                    <rect x="17" y="18" width="3" height="1" fill="#09090b" />
+                    <rect x="22" y="17" width="2" height="2" fill="#09090b" />
+                    <rect x="26" y="18" width="3" height="2" fill="#09090b" />
+                    <rect x="9" y="22" width="2" height="2" fill="#09090b" />
+                    <rect x="12" y="23" width="3" height="2" fill="#09090b" />
+                    <rect x="17" y="21" width="2" height="3" fill="#09090b" />
+                    <rect x="21" y="22" width="4" height="4" fill="#09090b" />
+                    <rect x="22" y="23" width="2" height="2" fill="#ffffff" />
+                    <rect x="22.5" y="23.5" width="1" height="1" fill="#09090b" />
+                    <rect x="27" y="22" width="2" height="3" fill="#09090b" />
+                    <rect x="9" y="26" width="3" height="2" fill="#09090b" />
+                    <rect x="14" y="27" width="2" height="2" fill="#09090b" />
+                    <rect x="18" y="26" width="2" height="3" fill="#09090b" />
+                    <rect x="23" y="27" width="4" height="2" fill="#09090b" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Flat Wallet Footer Bar -->
+            <div class="border-t border-zinc-800 px-6 sm:px-7 py-3 flex items-center justify-between font-mono text-[10px] font-bold tracking-[0.12em] uppercase text-zinc-300">
+              <span>{passCard.walletApple}</span>
+              <span class="text-zinc-600">|</span>
+              <span>{passCard.walletGoogle}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFITS GRID (All 10 Confirmed Benefits: 2 columns x 5 rows Swiss Hairline Grid) -->
+  <section id="beneficios" class="scroll-mt-16 border-b border-zinc-200 bg-paper">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      <div class="max-w-3xl mb-10 sm:mb-12">
+        <div class="inline-block mb-3">
+          <p class="font-mono text-[11px] font-bold tracking-[0.18em] text-zinc-950 uppercase">
+            {benefitsSection.eyebrow}
+          </p>
+          <span class="block h-0.5 w-full bg-vermilion mt-1"></span>
+        </div>
+        <h2 class="font-display font-black uppercase text-3xl sm:text-4xl tracking-tight text-zinc-950 mb-4">
+          {benefitsSection.title}
+        </h2>
+        <p class="font-sans text-sm sm:text-base text-zinc-600 leading-relaxed">
+          {benefitsSection.subtitle}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 border-t border-l border-zinc-200">
+        {benefitsSection.items.map((item) => (
+          <article class="border-r border-b border-zinc-200 p-6 sm:p-8 bg-paper hover:bg-canvas transition-colors flex flex-col">
+            <span class="font-mono text-xs font-bold tracking-[0.2em] text-vermilion mb-4">
+              {item.number}
+            </span>
+            <h3 class="font-display text-lg sm:text-xl font-bold tracking-tight text-zinc-950 mb-2.5">
+              {item.title}
+            </h3>
+            <p class="font-sans text-sm text-zinc-600 leading-relaxed">
+              {item.description}
+            </p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- WHO IS IT FOR / QUALIFICATION STRIP -->
+  <section class="border-b border-zinc-200 bg-canvas">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      <div class="mb-10">
+        <div class="inline-block mb-3">
+          <p class="font-mono text-[11px] font-bold tracking-[0.18em] text-zinc-950 uppercase">
+            {qualificationSection.eyebrow}
+          </p>
+          <span class="block h-0.5 w-full bg-zinc-950 mt-1"></span>
+        </div>
+        <h2 class="font-display font-black uppercase text-3xl sm:text-4xl tracking-tight text-zinc-950">
+          {qualificationSection.title}
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 border border-zinc-200 bg-paper">
+        <!-- Eligible Profiles -->
+        <div class="lg:col-span-7 p-6 sm:p-9 border-b lg:border-b-0 lg:border-r border-zinc-200">
+          <div class="flex items-center gap-3 mb-5">
+            <span class="inline-flex items-center justify-center w-6 h-6 bg-zinc-950 text-white font-mono text-xs font-bold shrink-0">✓</span>
+            <h3 class="font-display text-lg font-bold uppercase tracking-tight text-zinc-950">
+              {qualificationSection.eligibleTitle}
+            </h3>
+          </div>
+          <ul class="space-y-3">
+            {qualificationSection.eligibleItems.map((line) => (
+              <li class="flex items-start gap-3 text-sm text-zinc-700 leading-relaxed">
+                <span class="mt-2 w-1.5 h-1.5 bg-zinc-950 shrink-0"></span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <!-- Not For General Public -->
+        <div class="lg:col-span-5 p-6 sm:p-9 bg-zinc-50">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="inline-flex items-center justify-center w-6 h-6 bg-vermilion text-white font-mono text-xs font-bold shrink-0">×</span>
+            <h3 class="font-display text-lg font-bold uppercase tracking-tight text-zinc-950">
+              {qualificationSection.notEligibleTitle}
+            </h3>
+          </div>
+          <p class="font-sans text-sm text-zinc-600 leading-relaxed mb-4">
+            {qualificationSection.notEligibleDescription}
+          </p>
+          <ul class="space-y-2.5">
+            {qualificationSection.notEligibleItems.map((line) => (
+              <li class="flex items-start gap-3 text-sm text-zinc-700 leading-relaxed">
+                <span class="font-mono text-vermilion font-bold leading-5">—</span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONVERSION FORM -->
+  <section id="solicitar-pase" class="scroll-mt-16 bg-paper">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      <div class="mb-10">
+        <div class="inline-block mb-3">
+          <p class="font-mono text-[11px] font-bold tracking-[0.18em] text-zinc-950 uppercase">
+            {formSection.eyebrow}
+          </p>
+          <span class="block h-0.5 w-full bg-vermilion mt-1"></span>
+        </div>
+        <h2 class="font-display font-black uppercase text-3xl sm:text-4xl tracking-tight text-zinc-950 mb-4">
+          {formSection.title}
+        </h2>
+        <p class="font-sans text-sm sm:text-base text-zinc-600 leading-relaxed mb-5">
+          {formSection.subtitle}
+        </p>
+        <div class="inline-flex items-center gap-2 border border-zinc-950 bg-zinc-950 text-white px-3.5 py-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0"></span>
+          <span class="font-mono text-[10px] sm:text-[11px] font-bold tracking-[0.12em] uppercase">
+            {formSection.notice}
+          </span>
+        </div>
+      </div>
+
+      <div class="border border-zinc-950 bg-paper p-6 sm:p-10">
+        <!-- Form Element -->
+        <form
+          id="pressPassForm"
+          class="space-y-6"
+          novalidate
+          data-error-required={formSection.validationRequiredError || 'Por favor completa todos los campos obligatorios marcados con *.'}
+          data-error-url={formSection.validationUrlError}
+          data-error-generic={formSection.genericError}
+          data-submit-label={formSection.submitLabel}
+          data-submitting-label={formSection.submittingLabel}
+        >
+          <!-- Inline Error Banner -->
+          <div
+            id="pressPassError"
+            role="alert"
+            class="hidden border border-vermilion bg-paper px-4 py-3 text-sm text-vermilion font-medium"
+          ></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label for="pp_nombre" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+                {formSection.fields.nombreLabel}
+              </label>
+              <input
+                id="pp_nombre"
+                name="periodista_nombre"
+                type="text"
+                required
+                autocomplete="name"
+                placeholder={formSection.fields.nombrePlaceholder}
+                class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label for="pp_email" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+                {formSection.fields.emailLabel}
+              </label>
+              <input
+                id="pp_email"
+                name="periodista_email"
+                type="email"
+                required
+                autocomplete="email"
+                placeholder={formSection.fields.emailPlaceholder}
+                class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none transition-colors"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label for="pp_medio" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+                {formSection.fields.medioLabel}
+              </label>
+              <input
+                id="pp_medio"
+                name="medio"
+                type="text"
+                required
+                placeholder={formSection.fields.medioPlaceholder}
+                class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label for="pp_tipo_medio" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+                {formSection.fields.tipoMedioLabel}
+              </label>
+              <select
+                id="pp_tipo_medio"
+                name="tipo_medio"
+                required
+                class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 focus:border-zinc-950 focus:outline-none transition-colors"
+              >
+                <option value="" disabled selected>{formSection.fields.tipoMedioPlaceholder}</option>
+                {formSection.mediaTypes.map((opt) => (
+                  <option value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="pp_url_medio" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+              {formSection.fields.urlMedioLabel}
+            </label>
+            <input
+              id="pp_url_medio"
+              name="url_medio"
+              type="url"
+              required
+              placeholder={formSection.fields.urlMedioPlaceholder}
+              class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none transition-colors"
+            />
+            <p class="font-mono text-[10px] text-zinc-500 mt-1.5">
+              {formSection.fields.urlMedioHelp}
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label for="pp_pais" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+                {formSection.fields.paisLabel}
+              </label>
+              <select
+                id="pp_pais"
+                name="pais"
+                required
+                class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 focus:border-zinc-950 focus:outline-none transition-colors"
+              >
+                <option value="" disabled selected>{formSection.fields.paisPlaceholder}</option>
+                {formSection.countries.map((country) => (
+                  <option value={country}>{country}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label for="pp_telefono" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+                {formSection.fields.telefonoLabel}
+              </label>
+              <input
+                id="pp_telefono"
+                name="periodista_telefono"
+                type="tel"
+                autocomplete="tel"
+                placeholder={formSection.fields.telefonoPlaceholder}
+                class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none transition-colors"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="pp_observaciones" class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 mb-2">
+              {formSection.fields.observacionesLabel}
+            </label>
+            <textarea
+              id="pp_observaciones"
+              name="observaciones"
+              rows="3"
+              placeholder={formSection.fields.observacionesPlaceholder}
+              class="w-full border border-zinc-300 bg-paper px-3.5 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none transition-colors resize-y"
+            ></textarea>
+          </div>
+
+          <div class="pt-2 flex flex-col gap-4">
+            <button
+              id="pressPassSubmit"
+              type="submit"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-zinc-950 hover:bg-vermilion disabled:opacity-60 disabled:cursor-not-allowed text-white font-mono text-xs font-bold uppercase tracking-[0.14em] px-8 py-4 transition-colors cursor-pointer"
+            >
+              <span id="pressPassSubmitText">{formSection.submitLabel}</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+
+            <p class="font-mono text-[10px] text-zinc-500 leading-relaxed">
+              {formSection.privacyNote}
+            </p>
+          </div>
+        </form>
+
+        <!-- Success State -->
+        <div id="pressPassSuccess" class="hidden" role="status" aria-live="polite">
+          <div class="flex items-start gap-4 pb-6 border-b border-zinc-200 mb-6">
+            <div class="w-10 h-10 bg-zinc-950 text-white flex items-center justify-center shrink-0 font-mono text-base font-bold">
+              ✓
+            </div>
+            <div>
+              <h3 class="font-display text-2xl font-black uppercase text-zinc-950 tracking-tight mb-2">
+                {formSection.successTitle}
+              </h3>
+              <p class="font-sans text-sm text-zinc-600 leading-relaxed">
+                {formSection.successMessage}
+              </p>
+            </div>
+          </div>
+
+          <div class="mb-8">
+            <p class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-950 mb-4">
+              {formSection.successStepsTitle}
+            </p>
+            <ol class="space-y-3">
+              {formSection.successSteps.map((step, idx) => (
+                <li class="flex items-start gap-3 text-sm text-zinc-700 leading-relaxed">
+                  <span class="font-mono text-[11px] font-bold text-vermilion shrink-0 mt-0.5">
+                    0{idx + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <button
+            id="pressPassReset"
+            type="button"
+            class="inline-flex items-center gap-2 border border-zinc-950 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-950 hover:bg-zinc-950 hover:text-white transition-colors"
+          >
+            {formSection.successResetLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script is:inline>
+  function initPressPassForm() {
+    const root = document.querySelector('[data-press-pass-root]');
+    if (!root) return;
+
+    const form = document.getElementById('pressPassForm');
+    if (!form || form.dataset.bound === 'true') return;
+    form.dataset.bound = 'true';
+
+    const configLocale = root.getAttribute('data-locale') || 'es-latam';
+    const heroCta = root.querySelector('[data-hero-cta]');
+    const errorBox = document.getElementById('pressPassError');
+    const successBox = document.getElementById('pressPassSuccess');
+    const submitBtn = document.getElementById('pressPassSubmit');
+    const submitText = document.getElementById('pressPassSubmitText');
+    const resetBtn = document.getElementById('pressPassReset');
+
+    const errorRequiredMsg = form.getAttribute('data-error-required') || 'Por favor completa todos los campos obligatorios marcados con *.';
+    const errorUrlMsg = form.getAttribute('data-error-url') || 'URL inválida.';
+    const errorGenericMsg = form.getAttribute('data-error-generic') || 'Error al enviar la solicitud.';
+    const submitLabel = form.getAttribute('data-submit-label') || 'Solicitar Pase';
+    const submittingLabel = form.getAttribute('data-submitting-label') || 'Enviando...';
+
+    function pushTrackingEvent(eventName, dataLayerExtra, gtagExtra) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: eventName,
+        categoria_evento: 'pase_prensa_digital',
+        ...dataLayerExtra,
+      });
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, {
+          event_category: 'pase_prensa_digital',
+          ...gtagExtra,
+        });
+      }
+    }
+
+    // Micro-conversión: clic en CTA principal del hero
+    if (heroCta && heroCta.dataset.bound !== 'true') {
+      heroCta.dataset.bound = 'true';
+      heroCta.addEventListener('click', () => {
+        pushTrackingEvent(
+          'clic_cta_pase_prensa',
+          {
+            accion_evento: 'clic_cta',
+            etiqueta_evento: 'hero_cta_' + configLocale,
+            idioma: configLocale,
+          },
+          {
+            event_label: 'hero_cta_' + configLocale,
+            idioma: configLocale,
+          }
+        );
+      });
+    }
+
+    // Micro-conversión: inicio del formulario (solo una vez por carga de página)
+    let formStarted = false;
+    function handleFormStart() {
+      if (formStarted) return;
+      formStarted = true;
+      pushTrackingEvent(
+        'inicio_formulario_pase_prensa',
+        {
+          accion_evento: 'inicio_formulario',
+          etiqueta_evento: configLocale,
+          idioma: configLocale,
+        },
+        {
+          event_label: configLocale,
+          idioma: configLocale,
+        }
+      );
+    }
+    form.addEventListener('focusin', handleFormStart, { once: true });
+    form.addEventListener('input', handleFormStart, { once: true });
+
+    function showError(message, errorReason) {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+      errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      pushTrackingEvent(
+        'error_formulario_pase_prensa',
+        {
+          accion_evento: 'error_envio',
+          etiqueta_evento: configLocale,
+          idioma: configLocale,
+          motivo_error: errorReason || 'validacion',
+        },
+        {
+          event_label: configLocale,
+          motivo_error: errorReason || 'validacion',
+        }
+      );
+    }
+
+    function clearError() {
+      if (!errorBox) return;
+      errorBox.textContent = '';
+      errorBox.classList.add('hidden');
+    }
+
+    function isValidHttpUrl(val) {
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    function getUtmParams() {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        utm_source: params.get('utm_source') || '',
+        utm_medium: params.get('utm_medium') || '',
+        utm_campaign: params.get('utm_campaign') || '',
+        utm_content: params.get('utm_content') || '',
+        utm_term: params.get('utm_term') || '',
+      };
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearError();
+
+      const fd = new FormData(form);
+      const utms = getUtmParams();
+
+      const payload = {
+        periodista_nombre: String(fd.get('periodista_nombre') || '').trim(),
+        periodista_email: String(fd.get('periodista_email') || '').trim(),
+        medio: String(fd.get('medio') || '').trim(),
+        tipo_medio: String(fd.get('tipo_medio') || '').trim(),
+        url_medio: String(fd.get('url_medio') || '').trim(),
+        pais: String(fd.get('pais') || '').trim(),
+        periodista_telefono: String(fd.get('periodista_telefono') || '').trim(),
+        observaciones: String(fd.get('observaciones') || '').trim(),
+        require_url: true,
+        locale: configLocale,
+        ...utms,
+      };
+
+      if (!payload.periodista_nombre || !payload.periodista_email || !payload.medio || !payload.tipo_medio || !payload.pais) {
+        showError(errorRequiredMsg, 'campos_obligatorios');
+        return;
+      }
+
+      if (!payload.url_medio || !isValidHttpUrl(payload.url_medio)) {
+        showError(errorUrlMsg, 'url_invalida');
+        return;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitText) submitText.textContent = submittingLabel;
+
+      try {
+        const res = await fetch('/api/acreditacion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.success === false) {
+          showError(data.message || errorGenericMsg, 'error_api');
+          return;
+        }
+
+        // Conversión principal GTM / Google Ads en español
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: 'solicitud_pase_prensa',
+          categoria_evento: 'pase_prensa_digital',
+          accion_evento: 'solicitud_enviada',
+          etiqueta_evento: configLocale,
+          idioma: configLocale,
+          tipo_medio: payload.tipo_medio,
+          pais: payload.pais,
+          fuente_campana: payload.utm_source || 'directo',
+          medio_campana: payload.utm_medium || 'ninguno',
+          nombre_campana: payload.utm_campaign || 'ninguna',
+        });
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'solicitud_pase_prensa', {
+            event_category: 'pase_prensa_digital',
+            event_label: configLocale,
+            tipo_medio: payload.tipo_medio,
+            pais: payload.pais,
+          });
+        }
+
+        form.classList.add('hidden');
+        if (successBox) {
+          successBox.classList.remove('hidden');
+          successBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } catch {
+        showError(errorGenericMsg, 'error_red');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitText) submitText.textContent = submitLabel;
+      }
+    });
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        form.reset();
+        clearError();
+        if (successBox) successBox.classList.add('hidden');
+        form.classList.remove('hidden');
+      });
+    }
+  }
+
+  initPressPassForm();
+  document.addEventListener('astro:page-load', initPressPassForm);
+</script>
