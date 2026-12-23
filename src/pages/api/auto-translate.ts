@@ -104,15 +104,47 @@ export const ALL: APIRoute = async ({ request, url }) => {
     }
 
     // Prevent infinite loop if the webhook event is an update that only updated English fields
-    if (body.payload && typeof body.payload === 'object') {
-      const updatedKeys = Object.keys(body.payload);
-      const isOnlyEnUpdate = updatedKeys.length > 0 && updatedKeys.every((k) => k.endsWith('_en'));
-      if (isOnlyEnUpdate) {
-        return new Response(
-          JSON.stringify({ message: 'Skipped: update only contains generated English fields to prevent loop' }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
+    const updatedKeys =
+      body.payload && typeof body.payload === 'object' ? Object.keys(body.payload) : [];
+    const isOnlyEnUpdate = updatedKeys.length > 0 && updatedKeys.every((k) => k.endsWith('_en'));
+    if (isOnlyEnUpdate) {
+      return new Response(
+        JSON.stringify({ message: 'Skipped: update only contains generated English fields to prevent loop' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const pdfUpdatedInPayload = updatedKeys.includes('archivo_pdf');
+    const nonTextKeys = new Set(['archivo_pdf', 'date_updated', 'user_updated']);
+    const isPdfOnlyUpdate =
+      pdfUpdatedInPayload && updatedKeys.every((k) => nonTextKeys.has(k) || k.endsWith('_en'));
+
+    // Fast path: if only archivo_pdf was uploaded/updated on an already-translated article,
+    // skip AI text re-translation and generate/update archivo_pdf_en directly.
+    if (isPdfOnlyUpdate && item.archivo_pdf && item.titulo_en) {
+      let pdfResult: { archivo_pdf_en?: string; filename?: string; error?: string } | null = null;
+      try {
+        pdfResult = await translateAndGenerateEnglishPdf({
+          ...item,
+          id: articleId,
+        });
+      } catch (pdfErr: any) {
+        console.warn('Could not auto-generate English PDF on PDF-only update:', pdfErr);
+        pdfResult = { error: pdfErr.message };
       }
+
+      return new Response(
+        JSON.stringify({
+          success: !pdfResult?.error,
+          id: articleId,
+          mode: 'pdf-only',
+          pdf: pdfResult,
+        }),
+        {
+          status: pdfResult?.error ? 500 : 200,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
     }
     if (!item) {
       return new Response(JSON.stringify({ error: 'Article record is null' }), {
@@ -267,9 +299,9 @@ Output raw JSON only. Do not include markdown codeblocks or conversational text.
       console.warn('Could not sync to comunicados_translations:', transErr);
     }
 
-    // 5. Auto-generate English PDF if Spanish PDF exists and English PDF is missing (or forcePdf)
+    // 5. Auto-generate English PDF if Spanish PDF exists and English PDF is missing (or forcePdf / archivo_pdf updated)
     let pdfResult: { archivo_pdf_en?: string; filename?: string; error?: string } | null = null;
-    if (item.archivo_pdf && (!item.archivo_pdf_en || body.forcePdf)) {
+    if (item.archivo_pdf && (!item.archivo_pdf_en || body.forcePdf || pdfUpdatedInPayload)) {
       try {
         pdfResult = await translateAndGenerateEnglishPdf({
           ...item,
