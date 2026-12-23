@@ -11,7 +11,7 @@ export interface PressPassMediaTypeOption {
 
 export interface PressPassLocaleConfig {
   locale: string;
-  htmlLang: 'es' | 'en' | 'it' | 'fr' | 'de';
+  htmlLang: 'es' | 'en' | 'it' | 'fr' | 'de' | 'pt';
   wireframeTitle?: string;
   meta: {
     title: string;
@@ -1035,6 +1035,374 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
         'Freischaltung des Zugangs zu Pressemappen, Sperrfrist-Infos und Presseterminen in Madrid.',
       ],
       successResetLabel: 'Weiteren Antrag stellen',
+    },
+  },
+
+  'pt-br': {
+    locale: 'pt-br',
+    htmlLang: 'pt',
+    wireframeTitle: 'PASSE IMPRENSA',
+    meta: {
+      title: 'Passe de Imprensa Digital Gratuito (Brasil) | Noche Madrid Press',
+      description:
+        'Solicite seu Passe de Imprensa Digital oficial e gratuito da Noche Madrid Press. Exclusivo para jornalistas, correspondentes e criadores de conteúdo verificados do Brasil que cobrem a noite e a cultura de Madri.',
+    },
+    hero: {
+      eyebrow: 'NOCHE MADRID PRESS · PASSE DIGITAL OFICIAL',
+      eyebrowCode: 'PASSE DIGITAL / 001',
+      statusLabel: 'SALA DE IMPRENSA AO VIVO',
+      statusSubLabel: '100% GRATUITO · VALIDAÇÃO < 24H',
+      title: 'Cubra a noite e a cultura de Madri com ',
+      titleHighlight: 'acesso oficial.',
+      subtitle:
+        'A credencial digital gratuita para jornalistas, correspondentes e criadores de conteúdo de viagem, cultura e entretenimento. Material oficial, exclusivas sob embargo e passe verificável no seu celular.',
+      preQualification: '100% GRATUITO · APENAS IMPRENSA, MÍDIA E CRIADORES VERIFICADOS · VALIDAÇÃO < 24H',
+      ctaLabel: 'Solicitar Passe Digital',
+      secondaryCtaLabel: 'VER BENEFÍCIOS',
+      metadataStrip: ['100% GRATUITO', 'IMPRENSA & CRIADORES', 'QR / WALLET', 'VALIDAÇÃO < 24H'],
+      secondaryNote: 'Sem custos nem assinaturas. Requer mídia ou perfil ativo verificável.',
+    },
+    passCard: {
+      badge: 'OFFICIAL PRESS PASS · 2026/27',
+      title: 'NOCHE MADRID PRESS',
+      subtitle: 'DIGITAL ACCREDITATION',
+      holderLabel: 'TITULAR',
+      holderValue: 'IMPRENSA INTERNACIONAL',
+      accessLabel: 'CATEGORIA',
+      accessValue: 'MEDIA & CREATOR',
+      idLabel: 'CREDENCIAL',
+      idValue: 'NMP-BR-2026',
+      validLabel: 'VALIDADE',
+      validValue: '2026 / 2027',
+      verifiedTag: 'VERIFIED MEDIA & CREATOR',
+      walletApple: 'Apple Wallet',
+      walletGoogle: 'Google Wallet',
+    },
+    benefitsSection: {
+      eyebrow: 'BENEFÍCIOS',
+      title: 'Tudo o que inclui o seu Passe de Imprensa Digital.',
+      subtitle:
+        'Uma única credencial gratuita para trabalhar com informações de primeira mão diretamente da sala de imprensa oficial da vida noturna e da cultura de Madri.',
+      items: [
+        {
+          number: '01',
+          title: 'Press Kits e material oficial',
+          description:
+            'Acesso direto a dossiês, fotografias em alta resolução, vídeos e recursos de imprensa de todas as campanhas da Noche Madrid.',
+        },
+        {
+          number: '02',
+          title: 'Exclusivas, furos e embargos',
+          description:
+            'Acesso prioritário a notícias sob embargo, prévias editoriais e anúncios-chave do setor antes da publicação geral.',
+        },
+        {
+          number: '03',
+          title: 'Dados e estudos do setor',
+          description:
+            'Relatórios próprios, pesquisas, tendências de consumo e números oficiais da vida noturna e do turismo cultural em Madri.',
+        },
+        {
+          number: '04',
+          title: 'Credencial Digital QR / Wallet',
+          description:
+            'Passe de imprensa digital verificável no celular (QR / Apple & Google Wallet) pronto para credenciamento ágil em eventos.',
+        },
+        {
+          number: '05',
+          title: 'Convites para coberturas e eventos',
+          description:
+            'Convocações exclusivas, lançamentos, coletivas de imprensa e oportunidades de cobertura em casas e festivais parceiros.',
+        },
+        {
+          number: '06',
+          title: 'Voto no Noche Madrid Awards',
+          description:
+            'Possibilidade de participar da votação oficial dos prêmios anuais do setor.',
+        },
+        {
+          number: '07',
+          title: 'Banco de B-Roll vertical (9:16) e foto editorial livre de direitos',
+          description:
+            'Clipes curtos de ambiente e casas de Madri prontos para Reels, TikTok, Shorts ou TV, além de fotografia editorial em alta resolução.',
+        },
+        {
+          number: '08',
+          title: 'Calendário editorial mensal (Madrid Nightlife Press Calendar)',
+          description:
+            'Resumo mensal enviado com 15 dias de antecedência com inaugurações, shows, festivais e destaques para planejar pautas e viagens.',
+        },
+        {
+          number: '09',
+          title: 'Acesso a porta-vozes especialistas sob demanda',
+          description:
+            'Agendamento ágil de entrevistas e declarações oficiais com porta-vozes e referências da noite e da cultura madrilenha para suas matérias.',
+        },
+        {
+          number: '10',
+          title: 'Destaque e backlink na nossa seção Cobertura',
+          description:
+            'Divulgação editorial e link em nochemadridpress.com/cobertura para reportagens, artigos e vídeos publicados por mídia e criadores credenciados.',
+        },
+      ],
+    },
+    qualificationSection: {
+      eyebrow: 'CRITÉRIOS DE ADMISSÃO',
+      title: 'Para quem é esta credencial?',
+      eligibleTitle: 'Quem se qualifica (validação em < 24h)',
+      eligibleItems: [
+        'Jornalistas e redatores de imprensa impressa ou digital',
+        'Correspondentes internacionais que cobrem Madri para o público brasileiro',
+        'Equipes de TV, audiovisual, rádio e podcast',
+        'Fotojornalistas independentes com portfólio verificável',
+        'Influenciadores e criadores de conteúdo de viagem, cultura e nightlife com audiência ativa',
+      ],
+      notEligibleTitle: 'Importante: Não é para o público geral',
+      notEligibleDescription:
+        'Esta credencial é uma ferramenta estritamente profissional de imprensa e comunicação editorial. Não inclui nem tramita:',
+      notEligibleItems: [
+        'Listas VIP ou entradas pessoais em baladas e clubes',
+        'Ingressos gratuitos para o público geral ou acompanhantes',
+        'Perfis privados ou contas sem atividade editorial verificável',
+      ],
+    },
+    formSection: {
+      eyebrow: 'SOLICITAÇÃO OFICIAL · GRATUITA',
+      title: 'Solicite seu Passe de Imprensa Digital',
+      subtitle:
+        'Preencha seus dados profissionais. Nossa equipe editorial verificará sua mídia ou perfil e responderá em menos de 24 horas.',
+      notice: '100% GRATUITO · APENAS IMPRENSA, MÍDIA E CRIADORES VERIFICADOS · VALIDAÇÃO < 24H',
+      fields: {
+        nombreLabel: 'Nome completo *',
+        nombrePlaceholder: 'Ex. Rafael Almeida',
+        emailLabel: 'E-mail profissional *',
+        emailPlaceholder: 'redacao@suamidia.com.br',
+        medioLabel: 'Veículo de mídia ou Canal *',
+        medioPlaceholder: 'Ex. Revista Viagem / @seuperfil',
+        tipoMedioLabel: 'Tipo de mídia ou perfil *',
+        tipoMedioPlaceholder: 'Selecione uma categoria',
+        urlMedioLabel: 'URL do veículo ou perfil social *',
+        urlMedioPlaceholder: 'https://instagram.com/seuperfil ou https://suamidia.com.br',
+        urlMedioHelp: 'Obrigatório para validar sua atividade editorial antes da emissão do passe digital.',
+        paisLabel: 'País de residência / audiência *',
+        paisPlaceholder: 'Selecione seu país',
+        telefonoLabel: 'Telefone / WhatsApp (opcional)',
+        telefonoPlaceholder: '+55 11 91234-5678',
+        observacionesLabel: 'Foco editorial / cobertura prevista em Madri (opcional)',
+        observacionesPlaceholder:
+          'Conte brevemente os temas que você cobre, datas estimadas da viagem ou ideia de pauta.',
+      },
+      mediaTypes: [
+        { value: 'Influencer / Creador de contenido', label: 'Influencer / Criador de conteúdo' },
+        { value: 'Prensa Escrita / Digital', label: 'Imprensa Escrita / Digital' },
+        { value: 'Televisión / Audiovisual', label: 'Televisão / Audiovisual' },
+        { value: 'Radio / Podcast', label: 'Rádio / Podcast' },
+        { value: 'Agencia de Noticias Internacional', label: 'Agência de Notícias Internacional' },
+        { value: 'Fotoperiodista Independiente', label: 'Fotojornalista Independente' },
+      ],
+      countries: ['Brasil', 'Portugal', 'Estados Unidos', 'Espanha', 'Outro'],
+      submitLabel: 'Solicitar Passe de Imprensa Gratuito',
+      submittingLabel: 'Enviando solicitação...',
+      privacyNote:
+        'Ao enviar este formulário, você concorda que a Noche Madrid Press analise seu perfil profissional exclusivamente para verificação do seu credenciamento.',
+      validationRequiredError: 'Por favor, preencha todos os campos obrigatórios marcados com *.',
+      validationUrlError:
+        'Por favor, insira uma URL válida começando com https:// ou http:// (ex. https://instagram.com/seuperfil).',
+      genericError: 'Não foi possível enviar a solicitação. Verifique seus dados e tente novamente.',
+      successTitle: 'Solicitação recebida com sucesso!',
+      successMessage:
+        'Registramos sua solicitação de Passe de Imprensa Digital. Nossa equipe verificará sua mídia ou perfil em menos de 24 horas.',
+      successStepsTitle: 'Próximos passos',
+      successSteps: [
+        'Revisão editorial do link da sua mídia ou perfil social (< 24h úteis).',
+        'Envio por e-mail da sua credencial digital com código QR e opção para Apple / Google Wallet.',
+        'Ativação do acesso a Press Kits, exclusivas sob embargo e coberturas em Madri.',
+      ],
+      successResetLabel: 'Enviar outra solicitação',
+    },
+  },
+
+  'pt-pt': {
+    locale: 'pt-pt',
+    htmlLang: 'pt',
+    wireframeTitle: 'PASSE IMPRENSA',
+    meta: {
+      title: 'Passe de Imprensa Digital Gratuito (Portugal) | Noche Madrid Press',
+      description:
+        'Solicite o seu Passe de Imprensa Digital oficial e gratuito da Noche Madrid Press. Exclusivo para jornalistas, órgãos de comunicação social e criadores de conteúdo verificados em Portugal que cobrem a noite e a cultura de Madrid.',
+    },
+    hero: {
+      eyebrow: 'NOCHE MADRID PRESS · PASSE DIGITAL OFICIAL',
+      eyebrowCode: 'PASSE DIGITAL / 001',
+      statusLabel: 'SALA DE IMPRENSA EM DIRETO',
+      statusSubLabel: '100% GRATUITO · VALIDAÇÃO < 24H',
+      title: 'Cubra a noite e a cultura de Madrid com ',
+      titleHighlight: 'acesso oficial.',
+      subtitle:
+        'A credencial digital gratuita para jornalistas, correspondentes e criadores de conteúdo de viagens, cultura e entretenimento. Dossiers de imprensa oficiais, exclusivos sob embargo e passe verificável no seu telemóvel.',
+      preQualification: '100% GRATUITO · APENAS IMPRENSA, COMUNICAÇÃO SOCIAL E CRIADORES VERIFICADOS · VALIDAÇÃO < 24H',
+      ctaLabel: 'Solicitar Passe Digital',
+      secondaryCtaLabel: 'VER BENEFÍCIOS',
+      metadataStrip: ['100% GRATUITO', 'IMPRENSA & CRIADORES', 'QR / WALLET', 'VALIDAÇÃO < 24H'],
+      secondaryNote: 'Sem custos nem subscrições. Requer órgão de comunicação social ou perfil ativo verificável.',
+    },
+    passCard: {
+      badge: 'OFFICIAL PRESS PASS · 2026/27',
+      title: 'NOCHE MADRID PRESS',
+      subtitle: 'DIGITAL ACCREDITATION',
+      holderLabel: 'TITULAR',
+      holderValue: 'IMPRENSA INTERNACIONAL',
+      accessLabel: 'CATEGORIA',
+      accessValue: 'MEDIA & CREATOR',
+      idLabel: 'CREDENCIAL',
+      idValue: 'NMP-PT-2026',
+      validLabel: 'VALIDADE',
+      validValue: '2026 / 2027',
+      verifiedTag: 'VERIFIED MEDIA & CREATOR',
+      walletApple: 'Apple Wallet',
+      walletGoogle: 'Google Wallet',
+    },
+    benefitsSection: {
+      eyebrow: 'BENEFÍCIOS',
+      title: 'Tudo o que inclui o seu Passe de Imprensa Digital.',
+      subtitle:
+        'Uma única credencial gratuita para trabalhar com fontes e materiais oficiais a partir da sala de imprensa da vida noturna e da cultura de Madrid.',
+      items: [
+        {
+          number: '01',
+          title: 'Dossiers de imprensa e material oficial',
+          description:
+            'Acesso direto a dossiers de imprensa, fotografias em alta resolução, vídeos e recursos oficiais de todas as campanhas da Noche Madrid.',
+        },
+        {
+          number: '02',
+          title: 'Exclusivos, antevisões e embargos',
+          description:
+            'Acesso prioritário a notícias sob embargo, antecipações editoriais e anúncios-chave do setor antes da divulgação pública.',
+        },
+        {
+          number: '03',
+          title: 'Dados e estudos do setor',
+          description:
+            'Relatórios próprios, inquéritos, tendências de consumo e números oficiais da vida noturna e do turismo cultural em Madrid.',
+        },
+        {
+          number: '04',
+          title: 'Credencial Digital QR / Wallet',
+          description:
+            'Passe de imprensa digital verificável no telemóvel (QR / Apple & Google Wallet) pronto para acreditação rápida no local.',
+        },
+        {
+          number: '05',
+          title: 'Convites para coberturas e eventos',
+          description:
+            'Convocatórias exclusivas, apresentações, conferências de imprensa e oportunidades de cobertura em espaços e festivais associados.',
+        },
+        {
+          number: '06',
+          title: 'Votação nos Noche Madrid Awards',
+          description:
+            'Possibilidade de participar na votação oficial dos prémios anuais do setor.',
+        },
+        {
+          number: '07',
+          title: 'Banco de B-Roll vertical (9:16) e fotografia editorial livre de direitos',
+          description:
+            'Clips curtos de ambiente e espaços de Madrid prontos para Reels, TikTok, Shorts ou televisão, juntamente com fotografia editorial em alta resolução.',
+        },
+        {
+          number: '08',
+          title: 'Calendário editorial mensal (Madrid Nightlife Press Calendar)',
+          description:
+            'Resumo mensal enviado com 15 dias de antecedência com aberturas, concertos, festivais e destaques para planear reportagens e deslocações.',
+        },
+        {
+          number: '09',
+          title: 'Acesso a porta-vozes especialistas sob pedido',
+          description:
+            'Gestão célere de entrevistas e declarações oficiais com porta-vozes e referências do setor da noite e da cultura madrilena.',
+        },
+        {
+          number: '10',
+          title: 'Destaque e backlink na nossa secção Cobertura',
+          description:
+            'Divulgação editorial e link em nochemadridpress.com/cobertura para reportagens, artigos e vídeos publicados por órgãos de comunicação social e criadores acreditados.',
+        },
+      ],
+    },
+    qualificationSection: {
+      eyebrow: 'CRITÉRIOS DE ADMISSÃO',
+      title: 'A quem se destina esta credencial?',
+      eligibleTitle: 'Perfis elegíveis (validação em < 24h)',
+      eligibleItems: [
+        'Jornalistas e redatores de imprensa escrita ou digital',
+        'Correspondentes internacionais que cobrem Madrid para o público português',
+        'Equipas de televisão, audiovisual, rádio e podcast',
+        'Fotojornalistas independentes com portfólio verificável',
+        'Influenciadores e criadores de conteúdo de viagens, cultura e nightlife com audiência ativa',
+      ],
+      notEligibleTitle: 'Importante: Não se destina ao público geral',
+      notEligibleDescription:
+        'Esta credencial é uma ferramenta estritamente profissional de imprensa e comunicação editorial. Não inclui nem trata:',
+      notEligibleItems: [
+        'Listas de convidados ou acessos pessoais a discotecas e clubes',
+        'Bilhetes gratuitos para o público geral ou acompanhantes',
+        'Perfis privados ou contas sem atividade editorial verificável',
+      ],
+    },
+    formSection: {
+      eyebrow: 'PEDIDO OFICIAL · GRATUITO',
+      title: 'Solicite o seu Passe de Imprensa Digital',
+      subtitle:
+        'Preencha os seus dados profissionais. A nossa equipa editorial irá verificar o seu órgão de comunicação social ou perfil e responderá em menos de 24 horas.',
+      notice: '100% GRATUITO · APENAS IMPRENSA, COMUNICAÇÃO SOCIAL E CRIADORES VERIFICADOS · VALIDAÇÃO < 24H',
+      fields: {
+        nombreLabel: 'Nome completo *',
+        nombrePlaceholder: 'Ex. Tiago Ferreira',
+        emailLabel: 'E-mail profissional *',
+        emailPlaceholder: 'redacao@oseuorgao.pt',
+        medioLabel: 'Órgão de comunicação social ou Canal *',
+        medioPlaceholder: 'Ex. Revista Viagens / @oseuperfil',
+        tipoMedioLabel: 'Tipo de órgão de comunicação ou perfil *',
+        tipoMedioPlaceholder: 'Selecione uma categoria',
+        urlMedioLabel: 'URL do órgão de comunicação ou perfil social *',
+        urlMedioPlaceholder: 'https://instagram.com/oseuperfil ou https://oseuorgao.pt',
+        urlMedioHelp: 'Obrigatório para validar a sua atividade editorial antes da emissão do passe digital.',
+        paisLabel: 'País de residência / audiência *',
+        paisPlaceholder: 'Selecione o seu país',
+        telefonoLabel: 'Telefone / WhatsApp (opcional)',
+        telefonoPlaceholder: '+351 21 123 4567',
+        observacionesLabel: 'Ângulo editorial / cobertura prevista em Madrid (opcional)',
+        observacionesPlaceholder:
+          'Indique brevemente os temas que acompanha, datas previstas de viagem ou proposta de reportagem.',
+      },
+      mediaTypes: [
+        { value: 'Influencer / Creador de contenido', label: 'Influencer / Criador de conteúdo' },
+        { value: 'Prensa Escrita / Digital', label: 'Imprensa Escrita / Digital' },
+        { value: 'Televisión / Audiovisual', label: 'Televisão / Audiovisual' },
+        { value: 'Radio / Podcast', label: 'Rádio / Podcast' },
+        { value: 'Agencia de Noticias Internacional', label: 'Agência de Notícias Internacional' },
+        { value: 'Fotoperiodista Independiente', label: 'Fotojornalista Independente' },
+      ],
+      countries: ['Portugal', 'Brasil', 'Espanha', 'Reino Unido', 'França', 'Outro'],
+      submitLabel: 'Solicitar Passe de Imprensa Gratuito',
+      submittingLabel: 'A enviar pedido...',
+      privacyNote:
+        'Ao submeter este formulário, aceita que a Noche Madrid Press analise o seu perfil profissional exclusivamente para verificação da sua acreditação.',
+      validationRequiredError: 'Por favor, preencha todos os campos obrigatórios assinalados com *.',
+      validationUrlError:
+        'Por favor, introduza um URL válido que comece por https:// ou http:// (ex. https://instagram.com/oseuperfil).',
+      genericError: 'Não foi possível submeter o pedido. Verifique os seus dados e tente novamente.',
+      successTitle: 'Pedido recebido com sucesso!',
+      successMessage:
+        'Registámos o seu pedido de Passe de Imprensa Digital. A nossa equipa irá verificar o seu órgão de comunicação social ou perfil em menos de 24 horas.',
+      successStepsTitle: 'Próximos passos',
+      successSteps: [
+        'Revisão editorial da ligação do seu órgão de comunicação social ou perfil social (< 24h úteis).',
+        'Envio por e-mail da sua credencial digital com código QR e opção para Apple / Google Wallet.',
+        'Ativação do acesso a dossiers de imprensa, exclusivos sob embargo e coberturas em Madrid.',
+      ],
+      successResetLabel: 'Enviar outro pedido',
     },
   },
 };

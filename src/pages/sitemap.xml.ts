@@ -23,6 +23,8 @@ const PRESS_PASS_CLUSTER: Array<{ hreflang: string; path: string }> = [
   { hreflang: 'it', path: '/it/pass-stampa' },
   { hreflang: 'fr', path: '/fr/pass-presse' },
   { hreflang: 'de', path: '/de/presseausweis' },
+  { hreflang: 'pt-BR', path: '/pt-br/passe-imprensa' },
+  { hreflang: 'pt-PT', path: '/pt/passe-imprensa' },
 ];
 
 function xmlEscape(value: string): string {
