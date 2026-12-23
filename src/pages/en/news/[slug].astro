@@ -2,6 +2,8 @@
 import Layout from '@/layouts/Layout.astro';
 import AudioBriefPlayer from '@/components/ui/AudioBriefPlayer.astro';
 import PressPdfCallout from '@/components/press/PressPdfCallout.astro';
+import PdfSlideViewer from '@/components/press/PdfSlideViewer.astro';
+import { getPressPresentation, splitBodyAfterHeading } from '@/lib/pressPresentations';
 import ExecutiveBrief from '@/components/ui/ExecutiveBrief.astro';
 import { isHiddenCategory } from '@/lib/categories';
 import PressPassModal from '@/components/ui/PressPassModal.astro';
@@ -101,6 +103,12 @@ const audioScript = comunicado.audio_script_en || subtitle || title;
 const keyPoints = comunicado.puntos_clave_en && comunicado.puntos_clave_en.length > 0
   ? comunicado.puntos_clave_en
   : comunicado.puntos_clave || [];
+const presentation = getPressPresentation(comunicado.slug);
+const bodySplit = presentation
+  ? splitBodyAfterHeading(body, presentation.insertAfterHeadingEn)
+  : { before: body, after: '' };
+const articleBodyClasses =
+  'prose prose-zinc max-w-none font-serif text-base sm:text-lg text-zinc-800 leading-relaxed space-y-4 [&>p]:leading-relaxed [&>blockquote]:border-l-2 [&>blockquote]:border-vermilion [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-zinc-900 [&>h2]:font-display [&>h2]:text-2xl [&>h2]:sm:text-3xl [&>h2]:font-bold [&>h2]:text-zinc-950 [&>h2]:pt-6 [&>h2]:pb-1 [&>h2]:leading-tight [&>h2]:tracking-tight [&>h3]:font-display [&>h3]:text-xl [&>h3]:sm:text-2xl [&>h3]:font-bold [&>h3]:text-zinc-950 [&>h3]:pt-6 [&>h3]:pb-1 [&>h3]:leading-snug [&>h3]:tracking-tight [&>h4]:font-display [&>h4]:text-lg [&>h4]:font-bold [&>h4]:text-zinc-950 [&>h4]:pt-4 [&>h4]:leading-snug [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:space-y-1.5 [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:space-y-1.5 [&_strong]:font-bold [&_strong]:text-zinc-950';
 
 const pressUser = Astro.locals.pressUser;
 const isAuthed = !!pressUser;
@@ -228,10 +236,27 @@ const isAuthed = !!pressUser;
 
       <!-- Article Body (100% Free Access) -->
       <div
-        class="prose prose-zinc max-w-none font-serif text-base sm:text-lg text-zinc-800 leading-relaxed space-y-4 [&>p]:leading-relaxed [&>blockquote]:border-l-2 [&>blockquote]:border-vermilion [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-zinc-900"
+        class={articleBodyClasses}
         data-directus={directusAttr('comunicados', comunicado.id, 'cuerpo_en')}
-        set:html={body}
+        set:html={bodySplit.before}
       />
+
+      {presentation && (
+        <PdfSlideViewer
+          url={presentation.url}
+          filename={presentation.filename}
+          title={presentation.titleEn}
+          subtitle={presentation.subtitleEn}
+          lang="en"
+        />
+      )}
+
+      {bodySplit.after && (
+        <div
+          class={articleBodyClasses}
+          set:html={bodySplit.after}
+        />
+      )}
 
       <!-- Spokesperson Card if available -->
       {portavoz && (

@@ -1,0 +1,528 @@
+---
+interface Props {
+  url: string;
+  filename?: string;
+  title?: string;
+  subtitle?: string;
+  lang?: 'es' | 'en';
+}
+
+const {
+  url,
+  filename = 'presentacion.pdf',
+  title,
+  subtitle,
+  lang = 'es',
+} = Astro.props;
+
+const isEn = lang === 'en';
+const viewerId = `pdf-viewer-${Math.random().toString(36).slice(2, 9)}`;
+const modalId = `${viewerId}-modal`;
+const modalTitleId = `${viewerId}-modal-title`;
+
+const encodedUrl = encodeURIComponent(url);
+const encodedFilename = encodeURIComponent(filename);
+const inlineProxyUrl = `/api/pdf-proxy?url=${encodedUrl}&filename=${encodedFilename}`;
+const downloadProxyUrl = `/api/pdf-proxy?url=${encodedUrl}&filename=${encodedFilename}&download=1`;
+
+const heading = title || (isEn ? 'Press presentation' : 'Presentación de prensa');
+const labels = {
+  eyebrow: isEn ? 'Interactive slide deck · PDF' : 'Presentación interactiva · PDF',
+  prev: isEn ? 'Previous slide' : 'Diapositiva anterior',
+  next: isEn ? 'Next slide' : 'Diapositiva siguiente',
+  expand: isEn ? 'Expand' : 'Ampliar',
+  expandAria: isEn ? 'Open presentation in fullscreen modal' : 'Abrir presentación ampliada en pantalla completa',
+  close: isEn ? 'Close' : 'Cerrar',
+  closeAria: isEn ? 'Close fullscreen presentation' : 'Cerrar presentación ampliada',
+  download: isEn ? 'Download PDF' : 'Descargar PDF',
+  loading: isEn ? 'Loading presentation…' : 'Cargando presentación…',
+  error: isEn
+    ? 'Could not render the preview. You can still download the PDF below.'
+    : 'No se pudo cargar la vista previa. Puedes descargar el PDF directamente.',
+  openRaw: isEn ? 'Open PDF' : 'Abrir PDF',
+  slideOf: isEn ? 'Slide' : 'Diapositiva',
+};
+---
+
+<section
+  id={viewerId}
+  class="pdf-slide-viewer border border-zinc-950 bg-canvas w-full not-prose"
+  data-pdf-url={inlineProxyUrl}
+  data-fallback-url={url}
+  data-loading-text={labels.loading}
+  data-error-text={labels.error}
+  aria-label={heading}
+>
+  <!-- Top bar -->
+  <div class="px-4 sm:px-5 py-3.5 border-b border-zinc-200 bg-paper flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="min-w-0 space-y-0.5">
+      <div class="font-mono text-[10px] uppercase tracking-widest text-vermilion font-bold">
+        {labels.eyebrow}
+      </div>
+      <h2 class="font-display text-sm sm:text-base font-bold text-zinc-950 leading-snug">
+        {heading}
+      </h2>
+      {subtitle && (
+        <p class="font-sans text-xs text-zinc-600 leading-relaxed">
+          {subtitle}
+        </p>
+      )}
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        data-role="open-modal"
+        aria-label={labels.expandAria}
+        class="inline-flex items-center justify-center gap-1.5 border border-zinc-950 bg-paper hover:bg-zinc-950 hover:text-white text-zinc-950 font-mono text-[11px] font-bold uppercase tracking-wider px-3 py-2 transition-colors min-h-[40px]"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </svg>
+        <span>{labels.expand}</span>
+      </button>
+
+      <a
+        href={downloadProxyUrl}
+        download={filename}
+        class="inline-flex items-center justify-center gap-1.5 bg-zinc-950 hover:bg-vermilion text-white font-mono text-[11px] font-bold uppercase tracking-wider px-3 py-2 transition-colors whitespace-nowrap min-h-[40px]"
+      >
+        <span>{labels.download}</span>
+        <span aria-hidden="true">↓</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Slide stage -->
+  <div
+    data-role="stage"
+    tabindex="0"
+    aria-roledescription="carousel"
+    aria-label={heading}
+    class="relative w-full bg-zinc-900 overflow-hidden select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-vermilion focus-visible:ring-inset aspect-[16/9]"
+  >
+    <div class="w-full h-full flex items-center justify-center">
+      <canvas data-role="canvas" class="block max-w-full max-h-full w-auto h-auto"></canvas>
+    </div>
+
+    <!-- Loading / Error overlay -->
+    <div
+      data-role="status"
+      class="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center bg-zinc-900/95 text-zinc-100"
+    >
+      <div class="w-6 h-6 border-2 border-zinc-500 border-t-vermilion rounded-full animate-spin" data-role="spinner" aria-hidden="true"></div>
+      <p class="font-mono text-xs uppercase tracking-wider" data-role="status-text">{labels.loading}</p>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-role="error-link"
+        class="hidden border border-white/40 hover:border-white px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-white transition-colors"
+      >
+        {labels.openRaw} ↗
+      </a>
+    </div>
+
+    <!-- Edge Prev / Next buttons -->
+    <button
+      type="button"
+      data-role="prev"
+      aria-label={labels.prev}
+      disabled
+      class="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center bg-zinc-950/75 hover:bg-vermilion text-white border border-white/25 transition-colors disabled:opacity-30 disabled:pointer-events-none backdrop-blur-sm"
+    >
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      data-role="next"
+      aria-label={labels.next}
+      disabled
+      class="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center bg-zinc-950/75 hover:bg-vermilion text-white border border-white/25 transition-colors disabled:opacity-30 disabled:pointer-events-none backdrop-blur-sm"
+    >
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+        <path d="M9 18l6-6-6-6" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="h-1 w-full bg-zinc-200 overflow-hidden" aria-hidden="true">
+    <div data-role="progress" class="h-full bg-vermilion transition-all duration-200" style="width: 0%;"></div>
+  </div>
+
+  <!-- Bottom controls bar -->
+  <div class="px-3 sm:px-5 py-2.5 bg-paper border-t border-zinc-200 flex items-center justify-between gap-2 font-mono text-xs">
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        data-role="prev"
+        aria-label={labels.prev}
+        disabled
+        class="inline-flex items-center justify-center border border-zinc-300 hover:border-zinc-950 hover:bg-zinc-950 hover:text-white text-zinc-900 px-2.5 py-1.5 min-h-[36px] min-w-[36px] transition-colors disabled:opacity-35 disabled:pointer-events-none"
+      >
+        ←
+      </button>
+      <button
+        type="button"
+        data-role="next"
+        aria-label={labels.next}
+        disabled
+        class="inline-flex items-center justify-center border border-zinc-300 hover:border-zinc-950 hover:bg-zinc-950 hover:text-white text-zinc-900 px-2.5 py-1.5 min-h-[36px] min-w-[36px] transition-colors disabled:opacity-35 disabled:pointer-events-none"
+      >
+        →
+      </button>
+    </div>
+
+    <div class="text-zinc-700 font-bold tracking-wider" aria-live="polite">
+      <span class="hidden sm:inline text-zinc-400 font-normal uppercase mr-1">{labels.slideOf}</span>
+      <span data-role="page-num">—</span>
+      <span class="text-zinc-400"> / </span>
+      <span data-role="page-count">—</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        data-role="open-modal"
+        aria-label={labels.expandAria}
+        class="inline-flex items-center gap-1 text-zinc-700 hover:text-vermilion font-bold uppercase tracking-wider text-[11px] py-1.5 px-2 min-h-[36px] transition-colors"
+      >
+        <span class="hidden sm:inline">{labels.expand}</span>
+        <span aria-hidden="true">⤢</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Fullscreen Lightbox Modal (native <dialog>) -->
+  <dialog
+    id={modalId}
+    closedby="any"
+    aria-labelledby={modalTitleId}
+    class="pdf-slide-modal m-auto p-0 bg-zinc-950 text-white border border-zinc-700 w-[96vw] max-w-[1440px] h-[92dvh] shadow-2xl"
+  >
+    <div class="w-full h-full flex flex-col">
+      <!-- Modal header -->
+      <div class="px-4 sm:px-6 py-3 border-b border-zinc-800 bg-zinc-950 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h1 id={modalTitleId} class="font-display text-sm sm:text-base font-bold text-white truncate">
+            {heading}
+          </h1>
+          <div class="font-mono text-[11px] text-zinc-400 tracking-wider">
+            <span data-role="modal-page-num">—</span> / <span data-role="modal-page-count">—</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            href={downloadProxyUrl}
+            download={filename}
+            class="inline-flex items-center gap-1.5 bg-white text-zinc-950 hover:bg-vermilion hover:text-white font-mono text-[11px] font-bold uppercase tracking-wider px-3 py-2 transition-colors min-h-[38px]"
+          >
+            <span class="hidden sm:inline">{labels.download}</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+
+          <button
+            type="button"
+            data-role="close-modal"
+            aria-label={labels.closeAria}
+            autofocus
+            class="inline-flex items-center justify-center gap-1 border border-zinc-600 hover:border-white hover:bg-white hover:text-zinc-950 text-white font-mono text-[11px] font-bold uppercase tracking-wider px-3 py-2 transition-colors min-h-[38px] min-w-[38px]"
+          >
+            <span aria-hidden="true">✕</span>
+            <span class="hidden sm:inline">{labels.close}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal slide stage -->
+      <div
+        data-role="modal-stage"
+        class="relative flex-1 min-h-0 w-full bg-zinc-900 flex items-center justify-center p-2 sm:p-6 overflow-hidden select-none"
+      >
+        <canvas data-role="modal-canvas" class="block max-w-full max-h-full w-auto h-auto shadow-2xl"></canvas>
+
+        <button
+          type="button"
+          data-role="prev"
+          aria-label={labels.prev}
+          disabled
+          class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center bg-zinc-950/80 hover:bg-vermilion text-white border border-white/30 transition-colors disabled:opacity-30 disabled:pointer-events-none backdrop-blur-sm"
+        >
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-role="next"
+          aria-label={labels.next}
+          disabled
+          class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center bg-zinc-950/80 hover:bg-vermilion text-white border border-white/30 transition-colors disabled:opacity-30 disabled:pointer-events-none backdrop-blur-sm"
+        >
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal progress bar -->
+      <div class="h-1 w-full bg-zinc-800 overflow-hidden shrink-0" aria-hidden="true">
+        <div data-role="modal-progress" class="h-full bg-vermilion transition-all duration-200" style="width: 0%;"></div>
+      </div>
+    </div>
+  </dialog>
+</section>
+
+<style>
+  dialog.pdf-slide-modal[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog.pdf-slide-modal:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.pdf-slide-modal::backdrop {
+    background-color: rgba(9, 9, 11, 0.9);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+</style>
+
+<script>
+  import * as pdfjsLib from 'pdfjs-dist';
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+
+  function initPdfViewer(root: HTMLElement) {
+    if (root.dataset.pdfViewerInit === 'true') return;
+    root.dataset.pdfViewerInit = 'true';
+
+    const pdfUrl = root.dataset.pdfUrl;
+    const errorText = root.dataset.errorText || 'Error loading PDF.';
+    if (!pdfUrl) return;
+
+    const stage = root.querySelector<HTMLElement>('[data-role="stage"]')!;
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-role="canvas"]')!;
+    const statusBox = root.querySelector<HTMLElement>('[data-role="status"]')!;
+    const spinner = root.querySelector<HTMLElement>('[data-role="spinner"]')!;
+    const statusText = root.querySelector<HTMLElement>('[data-role="status-text"]')!;
+    const errorLink = root.querySelector<HTMLAnchorElement>('[data-role="error-link"]')!;
+
+    const modal = root.querySelector<HTMLDialogElement>('dialog.pdf-slide-modal')!;
+    const modalStage = root.querySelector<HTMLElement>('[data-role="modal-stage"]')!;
+    const modalCanvas = root.querySelector<HTMLCanvasElement>('[data-role="modal-canvas"]')!;
+
+    const prevBtns = root.querySelectorAll<HTMLButtonElement>('[data-role="prev"]');
+    const nextBtns = root.querySelectorAll<HTMLButtonElement>('[data-role="next"]');
+    const openModalBtns = root.querySelectorAll<HTMLButtonElement>('[data-role="open-modal"]');
+    const closeModalBtn = root.querySelector<HTMLButtonElement>('[data-role="close-modal"]');
+
+    const pageNumEls = root.querySelectorAll<HTMLElement>('[data-role="page-num"], [data-role="modal-page-num"]');
+    const pageCountEls = root.querySelectorAll<HTMLElement>('[data-role="page-count"], [data-role="modal-page-count"]');
+    const progressEls = root.querySelectorAll<HTMLElement>('[data-role="progress"], [data-role="modal-progress"]');
+
+    let pdfDoc: pdfjsLib.PDFDocumentProxy | null = null;
+    let currentPage = 1;
+    let totalPages = 0;
+    let inlineRenderTask: pdfjsLib.RenderTask | null = null;
+    let modalRenderTask: pdfjsLib.RenderTask | null = null;
+    let resizeTimer: number | null = null;
+
+    function updateControls() {
+      pageNumEls.forEach((el) => { el.textContent = totalPages ? String(currentPage) : '—'; });
+      pageCountEls.forEach((el) => { el.textContent = totalPages ? String(totalPages) : '—'; });
+      const pct = totalPages > 0 ? (currentPage / totalPages) * 100 : 0;
+      progressEls.forEach((el) => { el.style.width = `${pct}%`; });
+      prevBtns.forEach((btn) => { btn.disabled = !pdfDoc || currentPage <= 1; });
+      nextBtns.forEach((btn) => { btn.disabled = !pdfDoc || currentPage >= totalPages; });
+    }
+
+    async function renderToCanvas(
+      pageNum: number,
+      targetCanvas: HTMLCanvasElement,
+      container: HTMLElement,
+      isModal: boolean
+    ) {
+      if (!pdfDoc) return;
+      const existingTask = isModal ? modalRenderTask : inlineRenderTask;
+      if (existingTask) {
+        try { existingTask.cancel(); } catch {}
+      }
+
+      const page = await pdfDoc.getPage(pageNum);
+      const baseViewport = page.getViewport({ scale: 1 });
+
+      // Update inline stage aspect ratio to match the PDF slide exactly
+      if (!isModal) {
+        stage.style.aspectRatio = `${baseViewport.width} / ${baseViewport.height}`;
+      }
+
+      const containerStyle = window.getComputedStyle(container);
+      const padX = parseFloat(containerStyle.paddingLeft) + parseFloat(containerStyle.paddingRight);
+      const padY = parseFloat(containerStyle.paddingTop) + parseFloat(containerStyle.paddingBottom);
+      const availWidth = Math.max(container.clientWidth - padX, 240);
+      const availHeight = isModal
+        ? Math.max(container.clientHeight - padY, 200)
+        : availWidth * (baseViewport.height / baseViewport.width);
+
+      const scaleX = availWidth / baseViewport.width;
+      const scaleY = availHeight / baseViewport.height;
+      const cssScale = isModal ? Math.min(scaleX, scaleY) : scaleX;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const renderViewport = page.getViewport({ scale: cssScale * dpr });
+      const cssWidth = Math.floor(baseViewport.width * cssScale);
+      const cssHeight = Math.floor(baseViewport.height * cssScale);
+
+      targetCanvas.width = Math.floor(renderViewport.width);
+      targetCanvas.height = Math.floor(renderViewport.height);
+      targetCanvas.style.width = `${cssWidth}px`;
+      targetCanvas.style.height = `${cssHeight}px`;
+
+      const ctx = targetCanvas.getContext('2d');
+      if (!ctx) return;
+
+      const task = page.render({ canvasContext: ctx, canvas: targetCanvas, viewport: renderViewport });
+      if (isModal) modalRenderTask = task;
+      else inlineRenderTask = task;
+
+      try {
+        await task.promise;
+      } catch (err: any) {
+        if (err?.name !== 'RenderingCancelledException') {
+          console.error('PDF render error:', err);
+        }
+      }
+    }
+
+    async function goToPage(num: number) {
+      if (!pdfDoc) return;
+      const next = Math.max(1, Math.min(totalPages, num));
+      currentPage = next;
+      updateControls();
+      await renderToCanvas(currentPage, canvas, stage, false);
+      if (modal.open) {
+        await renderToCanvas(currentPage, modalCanvas, modalStage, true);
+      }
+    }
+
+    prevBtns.forEach((btn) => btn.addEventListener('click', () => goToPage(currentPage - 1)));
+    nextBtns.forEach((btn) => btn.addEventListener('click', () => goToPage(currentPage + 1)));
+
+    openModalBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!modal.open) {
+          modal.showModal();
+          if (pdfDoc) {
+            requestAnimationFrame(() => {
+              renderToCanvas(currentPage, modalCanvas, modalStage, true);
+            });
+          }
+        }
+      });
+    });
+
+    closeModalBtn?.addEventListener('click', () => {
+      modal.close();
+    });
+
+    // Safari fallback for <dialog closedby="any">
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const isOutside = (e: PointerEvent) => {
+        const r = modal.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      modal.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutside(e);
+      });
+      modal.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutside(e)) modal.close();
+      });
+    }
+
+    // Keyboard navigation (inline stage focused OR modal open)
+    const handleKeydown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToPage(currentPage - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToPage(currentPage + 1);
+      }
+    };
+    stage.addEventListener('keydown', handleKeydown);
+    modal.addEventListener('keydown', handleKeydown);
+
+    // Touch swipe support on both inline stage and modal stage
+    const attachSwipe = (el: HTMLElement) => {
+      let startX = 0;
+      let startY = 0;
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      el.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) goToPage(currentPage + 1);
+          else goToPage(currentPage - 1);
+        }
+      }, { passive: true });
+    };
+    attachSwipe(stage);
+    attachSwipe(modalStage);
+
+    // Re-render smoothly on viewport resize
+    window.addEventListener('resize', () => {
+      if (!pdfDoc) return;
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        renderToCanvas(currentPage, canvas, stage, false);
+        if (modal.open) renderToCanvas(currentPage, modalCanvas, modalStage, true);
+      }, 150);
+    });
+
+    // Load PDF bytes directly so PDF.js doesn't depend on HTTP Range headers through the proxy
+    (async () => {
+      try {
+        const res = await fetch(pdfUrl, { credentials: 'same-origin' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+        pdfDoc = doc;
+        totalPages = doc.numPages;
+        currentPage = 1;
+        updateControls();
+        await renderToCanvas(1, canvas, stage, false);
+        statusBox.classList.add('hidden');
+      } catch (err) {
+        console.error('Failed to load PDF presentation:', err);
+        spinner.classList.add('hidden');
+        statusText.textContent = errorText;
+        errorLink.classList.remove('hidden');
+      }
+    })();
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>('.pdf-slide-viewer').forEach(initPdfViewer);
+  }
+
+  initAll();
+  document.addEventListener('astro:page-load', initAll);
+</script>
