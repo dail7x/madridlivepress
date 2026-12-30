@@ -3,6 +3,8 @@ import type { Locale } from '@/lib/i18n';
 import { useTranslations } from '@/lib/i18n';
 import { SHOW_MEMBER_DIRECTORY } from '@/lib/features';
 import { association, pressOffice } from '@/lib/contacts';
+import { CONSENT_COPY } from '@/data/consentCopy';
+import { detectLegalLocale, LEGAL_PATHS } from '@/lib/legal';
 
 interface Props {
   lang?: 'es' | 'en' | 'it' | 'fr' | 'de' | 'pt';
@@ -14,6 +16,9 @@ const effectiveLang = lang || currentLang;
 const isEn = effectiveLang === 'en';
 const t = useTranslations(effectiveLang as Locale);
 const base = isEn ? '/en' : '';
+const legalLocale = detectLegalLocale(Astro.url.pathname, effectiveLang);
+const legalLinks = LEGAL_PATHS[legalLocale];
+const legalCopy = CONSENT_COPY[legalLocale];
 ---
 
 <footer class="w-full bg-paper border-t border-zinc-200 pt-16 pb-12 mt-auto">
@@ -87,10 +92,16 @@ const base = isEn ? '/en' : '';
     <!-- Bottom Bar -->
     <div class="border-t border-zinc-200 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs text-zinc-500">
       <p>© {new Date().getFullYear()} Noche Madrid Press. {isEn ? 'All rights reserved.' : 'Todos los derechos reservados.'}</p>
-      <div class="flex items-center gap-4 text-[11px]">
-        <a href="/notasdeprensa" class="hover:text-zinc-950">Aviso Legal</a>
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px]">
+        <a href={legalLinks.notice} class="hover:text-zinc-950">{legalCopy.footerNotice}</a>
         <span>·</span>
-        <a href="/notasdeprensa" class="hover:text-zinc-950">Privacidad</a>
+        <a href={legalLinks.privacy} class="hover:text-zinc-950">{legalCopy.footerPrivacy}</a>
+        <span>·</span>
+        <a href={legalLinks.cookies} class="hover:text-zinc-950">{legalCopy.footerCookies}</a>
+        <span>·</span>
+        <button type="button" data-cc="show-preferencesModal" class="hover:text-zinc-950 uppercase">
+          {legalCopy.settings}
+        </button>
         <span>·</span>
         <a href="https://mlpdirectus.116.203.118.1.sslip.io" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-950">Directus CMS</a>
       </div>

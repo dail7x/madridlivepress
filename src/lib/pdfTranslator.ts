@@ -387,6 +387,7 @@ Rules:
 - Return ONLY a valid JSON array of strings with the EXACT SAME number of elements (${texts.length}) and in the exact same order.
 - CRITICAL: Preserve all inline <b>...</b> and <i>...</i> tags around the corresponding translated words, names, dates, laws, acronyms, titles, and emphasized phrases!
 - Preserve bullet symbols (● / •), proper nouns, organization names (Noche Madrid, ASFYDIS, ECO, IFEMA, etc.), dates, and numbers accurately.
+- Translate "madrileño/madrileña" as "Madrid's" or "of Madrid" (NEVER "Madrileñan" or "Madrilenian"; avoid "ñ" in English words).
 - Keep translations concise so they fit the same PDF layout space, with proper spacing between words.
 - Output raw JSON array only, no markdown fences or commentary.`;
 

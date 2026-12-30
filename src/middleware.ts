@@ -82,6 +82,11 @@ export const onRequest = defineMiddleware(async ({ request, cookies, locals, url
 
   const response = await next();
 
+  if (url.pathname.startsWith('/preview-ads-13862c98bc6e')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    response.headers.set('Cache-Control', 'private, no-store');
+  }
+
   // 4. Security headers + Directus Live Preview iframe allowance
   response.headers.set(
     'Content-Security-Policy',
