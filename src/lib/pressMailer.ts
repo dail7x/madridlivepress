@@ -154,6 +154,7 @@ export async function sendViaBrevoApi(params: {
   html: string;
   text: string;
   headers?: Record<string, string>;
+  tags?: string[];
   attachments?: Array<{ filename: string; content: Buffer; contentType: string }>;
 }): Promise<{ messageId?: string }> {
   const apiKey = getEnv('BREVO_API_KEY');
@@ -175,6 +176,9 @@ export async function sendViaBrevoApi(params: {
   }
   if (params.headers && Object.keys(params.headers).length > 0) {
     payload.headers = params.headers;
+  }
+  if (params.tags && params.tags.length > 0) {
+    payload.tags = params.tags;
   }
   if (params.attachments && params.attachments.length > 0) {
     payload.attachment = params.attachments.map((att) => ({
@@ -300,7 +304,7 @@ export function renderPressCampaignEmail(params: {
   plantilla: EmailTemplateRecord;
   contact?: PressContactRecord;
   idioma?: 'es' | 'en';
-}): { subject: string; html: string; text: string; unsubscribeUrl?: string } {
+}): { subject: string; html: string; text: string; unsubscribeUrl?: string; utmCampaign?: string } {
   const { campaign, comunicado, plantilla, contact } = params;
   const lang = params.idioma || campaign?.idioma || 'es';
   const isEn = lang === 'en';
@@ -314,9 +318,32 @@ export function renderPressCampaignEmail(params: {
     comunicado?.bajada ||
     'Comunicado oficial del gabinete de prensa de Noche Madrid para medios de comunicación.';
   const slug = (isEn ? comunicado?.slug_en : comunicado?.slug) || comunicado?.slug || '';
-  const enlaceNota = slug
+  const utmCampaign = (campaign?.titulo_interno || slug || `campaign-${campaign?.id || 'nmp'}`)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'press-release';
+
+  const appendUtm = (rawUrl: string, contentTag: string): string => {
+    if (!rawUrl) return '';
+    try {
+      const u = new URL(rawUrl);
+      u.searchParams.set('utm_source', 'brevo');
+      u.searchParams.set('utm_medium', 'email');
+      u.searchParams.set('utm_campaign', utmCampaign);
+      u.searchParams.set('utm_content', contentTag);
+      return u.toString();
+    } catch {
+      return rawUrl;
+    }
+  };
+
+  const baseEnlaceNota = slug
     ? `${PUBLIC_SITE_URL}${isEn ? '/en/news/' : '/notasdeprensa/'}${slug}`
     : `${PUBLIC_SITE_URL}${isEn ? '/en/news' : '/notasdeprensa'}`;
+  const enlaceNota = appendUtm(baseEnlaceNota, 'cta-nota');
 
   const rawPoints = (isEn ? comunicado?.puntos_clave_en : comunicado?.puntos_clave) || comunicado?.puntos_clave || [];
   const puntosHtml =
@@ -335,7 +362,7 @@ export function renderPressCampaignEmail(params: {
 
   const pdfObj = isEn && comunicado?.archivo_pdf_en ? comunicado.archivo_pdf_en : comunicado?.archivo_pdf;
   const pdfId = typeof pdfObj === 'object' ? pdfObj?.id : pdfObj;
-  const enlacePdf = pdfId ? `${PUBLIC_SITE_URL}/api/media/${pdfId}` : '';
+  const enlacePdf = pdfId ? appendUtm(`${PUBLIC_SITE_URL}/api/media/${pdfId}`, 'cta-pdf') : '';
 
   const GENERIC_NAMES = new Set(['redacción', 'redaccion', 'prensa', 'press', 'editorial', 'info', 'hola', 'equipo', 'comunicación', 'comunicacion', 'contacto']);
   const rawNombre = (contact?.nombre || '').trim();
@@ -397,8 +424,8 @@ export function renderPressCampaignEmail(params: {
 {{imagen_portada}}
 {{puntos_clave}}
 <p style="margin:18px 0 8px 0;">
-  <a href="{{enlace_nota}}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin:0 6px 6px 0;">${isEn ? 'Read full release →' : 'Leer nota completa →'}</a>
-  ${enlacePdf ? `<a href="{{enlace_pdf}}" style="display:inline-block;border:1px solid #09090b;color:#09090b;text-decoration:none;padding:9px 14px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">${isEn ? 'Download PDF ↓' : 'Descargar PDF ↓'}</a>` : ''}
+  <a href="{{enlace_nota}}" style="display:inline-block;background:#E11D48;border:1px solid #E11D48;color:#ffffff;text-decoration:none;padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin:0 6px 6px 0;">${isEn ? 'Read full release →' : 'Leer nota completa →'}</a>
+  ${enlacePdf ? `<a href="{{enlace_pdf}}" style="display:inline-block;background:#27272a;border:1px solid #52525b;color:#ffffff;text-decoration:none;padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">${isEn ? 'Download PDF ↓' : 'Descargar PDF ↓'}</a>` : ''}
 </p>
 `;
 
@@ -469,7 +496,7 @@ export function renderPressCampaignEmail(params: {
     <tr>
       <td class="nmp-pad" style="padding:14px 22px;background:#fafafa;border-top:1px solid #e4e4e7;font-family:monospace;font-size:10px;line-height:1.5;color:#71717a;">
         ${pieTexto}<br />
-        <a href="${PUBLIC_SITE_URL}" style="color:#09090b;text-decoration:underline;">${PUBLIC_SITE_URL}</a>${unsubscribeFooterHtml}
+        <a href="${escapeHtml(appendUtm(PUBLIC_SITE_URL, 'footer-home'))}" style="color:#09090b;text-decoration:underline;">${PUBLIC_SITE_URL}</a>${unsubscribeFooterHtml}
       </td>
     </tr>
   </table>
@@ -490,5 +517,5 @@ export function renderPressCampaignEmail(params: {
     .filter(Boolean)
     .join('\n');
 
-  return { subject, html, text, unsubscribeUrl };
+  return { subject, html, text, unsubscribeUrl, utmCampaign };
 }

@@ -155,6 +155,7 @@ export const POST: APIRoute = async ({ request }) => {
             text: rendered.text,
             html: rendered.html,
             headers,
+            tags: rendered.utmCampaign ? [rendered.utmCampaign] : undefined,
             attachments,
           });
         } else {
