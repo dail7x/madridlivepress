@@ -3,6 +3,9 @@ import Layout from '@/layouts/Layout.astro';
 import { directus } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { Evento } from '@/lib/directus';
+import { formLegalCopy } from '@/data/formLegalCopy';
+
+const legalCopy = formLegalCopy('es');
 
 export const prerender = false;
 
@@ -182,6 +185,23 @@ try {
           ></textarea>
         </div>
 
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            id="consentimiento_privacidad"
+            name="consentimiento_privacidad"
+            required
+            class="mt-1 h-4 w-4 border-zinc-400"
+          />
+          <span class="font-sans text-xs text-zinc-600 leading-relaxed">
+            {legalCopy.checkboxLabel}
+            {' '}
+            <a href={legalCopy.privacyHref} class="underline text-zinc-950 hover:text-vermilion" target="_blank" rel="noopener noreferrer">
+              {legalCopy.privacyLinkLabel}
+            </a>
+          </span>
+        </label>
+
         <div class="pt-4 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="font-mono text-[11px] text-zinc-500">
             Respuesta oficial en menos de 24 horas laborables.
@@ -211,6 +231,23 @@ try {
       e.preventDefault();
       const formData = new FormData(form);
       const data = Object.fromEntries(formData.entries());
+      if (!form.consentimiento_privacidad?.checked) {
+        statusDiv.classList.remove('hidden');
+        statusDiv.className = 'font-mono text-xs p-4 border border-red-500 bg-red-50 text-red-700';
+        statusDiv.textContent = 'Debes aceptar la política de privacidad para enviar la solicitud.';
+        return;
+      }
+      let clickIds = {};
+      try { clickIds = JSON.parse(sessionStorage.getItem('nmp_click_ids') || '{}') || {}; } catch (e) {}
+      const params = new URLSearchParams(window.location.search);
+      data.periodista_nombre = data.nombre_solicitante || data.periodista_nombre;
+      data.periodista_email = data.email || data.periodista_email;
+      data.periodista_telefono = data.telefono || data.periodista_telefono;
+      data.observaciones = data.motivo_cobertura || data.observaciones;
+      data.consentimiento_privacidad = true;
+      data.gclid = params.get('gclid') || clickIds.gclid || '';
+      data.gbraid = params.get('gbraid') || clickIds.gbraid || '';
+      data.wbraid = params.get('wbraid') || clickIds.wbraid || '';
 
       btn.disabled = true;
       if (btnText) btnText.textContent = 'PROCESANDO...';

@@ -1,0 +1,195 @@
+---
+import { CONSENT_COPY } from '@/data/consentCopy';
+import { detectLegalLocale, LEGAL_PATHS } from '@/lib/legal';
+
+interface Props {
+  lang?: string;
+}
+
+const locale = detectLegalLocale(Astro.url.pathname, Astro.props.lang);
+const copy = CONSENT_COPY[locale];
+const links = LEGAL_PATHS[locale];
+---
+
+<link rel="stylesheet" href="/vendor/cookieconsent.css" />
+
+<div
+  id="nmp-consent-config"
+  hidden
+  data-locale={locale}
+  data-copy={JSON.stringify(copy)}
+  data-privacy={links.privacy}
+  data-cookies={links.cookies}
+  data-notice={links.notice}
+></div>
+
+<script>
+  import * as CookieConsent from 'vanilla-cookieconsent';
+
+  declare global {
+    interface Window {
+      __nmpApplyConsent?: (state: { analytics: boolean; ads: boolean }) => void;
+      __nmpConsentReady?: boolean;
+    }
+  }
+
+  function readConfig() {
+    const el = document.getElementById('nmp-consent-config');
+    if (!el) return null;
+    return {
+      locale: el.getAttribute('data-locale') || 'es',
+      copy: JSON.parse(el.getAttribute('data-copy') || '{}'),
+      privacy: el.getAttribute('data-privacy') || '/politica-privacidad',
+      cookies: el.getAttribute('data-cookies') || '/politica-cookies',
+      notice: el.getAttribute('data-notice') || '/aviso-legal',
+    };
+  }
+
+  function currentConsent() {
+    return {
+      analytics: CookieConsent.acceptedCategory('analytics'),
+      ads: CookieConsent.acceptedCategory('ads'),
+    };
+  }
+
+  function syncConsent() {
+    window.__nmpApplyConsent?.(currentConsent());
+  }
+
+  async function startConsent() {
+    const config = readConfig();
+    if (!config) return;
+
+    if (window.__nmpConsentReady && document.getElementById('cc-main')) {
+      return;
+    }
+
+    const copy = config.copy;
+    await CookieConsent.run({
+      mode: 'opt-in',
+      revision: 1,
+      autoShow: true,
+      hideFromBots: false,
+      cookie: {
+        name: 'cc_cookie',
+        expiresAfterDays: 182,
+        sameSite: 'Lax',
+      },
+      guiOptions: {
+        consentModal: {
+          layout: 'box',
+          position: 'bottom center',
+          equalWeightButtons: true,
+          flipButtons: false,
+        },
+        preferencesModal: {
+          layout: 'box',
+          equalWeightButtons: true,
+        },
+      },
+      categories: {
+        necessary: {
+          enabled: true,
+          readOnly: true,
+        },
+        analytics: {
+          autoClear: {
+            cookies: [
+              { name: /^_ga/ },
+              { name: /^_cl/ },
+              { name: 'CLID' },
+              { name: 'ANONCHK' },
+              { name: 'MR' },
+              { name: 'SM' },
+              { name: 'MUID' },
+              { name: 'SRM_B' },
+            ],
+          },
+        },
+        ads: {
+          autoClear: {
+            cookies: [{ name: /^_gcl/ }, { name: 'IDE' }],
+          },
+        },
+      },
+      language: {
+        default: config.locale,
+        translations: {
+          [config.locale]: {
+            consentModal: {
+              title: copy.title,
+              description: copy.description,
+              acceptAllBtn: copy.accept,
+              acceptNecessaryBtn: copy.reject,
+              showPreferencesBtn: copy.configure,
+              footer: `<a href="${config.notice}">${copy.footerNotice}</a> · <a href="${config.privacy}">${copy.footerPrivacy}</a> · <a href="${config.cookies}">${copy.footerCookies}</a>`,
+            },
+            preferencesModal: {
+              title: copy.preferencesTitle,
+              acceptAllBtn: copy.accept,
+              acceptNecessaryBtn: copy.reject,
+              savePreferencesBtn: copy.save,
+              closeIconLabel: copy.close,
+              sections: [
+                { title: copy.preferencesTitle, description: copy.preferencesIntro },
+                { title: copy.necessaryTitle, description: copy.necessaryDesc, linkedCategory: 'necessary' },
+                { title: copy.analyticsTitle, description: copy.analyticsDesc, linkedCategory: 'analytics' },
+                { title: copy.adsTitle, description: copy.adsDesc, linkedCategory: 'ads' },
+                {
+                  title: copy.moreTitle,
+                  description: `${copy.moreDesc} <a href="${config.cookies}">${copy.footerCookies}</a> · <a href="${config.privacy}">${copy.footerPrivacy}</a>`,
+                },
+              ],
+            },
+          },
+        },
+      },
+      onConsent: syncConsent,
+      onChange: syncConsent,
+    });
+
+    window.__nmpConsentReady = true;
+    syncConsent();
+  }
+
+  startConsent();
+  document.addEventListener('astro:page-load', () => {
+    startConsent();
+  });
+</script>
+
+<style is:global>
+  #cc-main {
+    --cc-font-family: Inter, system-ui, sans-serif;
+    --cc-bg: #ffffff;
+    --cc-primary-color: #09090b;
+    --cc-secondary-color: #3f3f46;
+    --cc-btn-primary-bg: #ffffff;
+    --cc-btn-primary-color: #09090b;
+    --cc-btn-primary-border-color: #09090b;
+    --cc-btn-primary-hover-bg: #09090b;
+    --cc-btn-primary-hover-color: #ffffff;
+    --cc-btn-secondary-bg: #ffffff;
+    --cc-btn-secondary-color: #09090b;
+    --cc-btn-secondary-border-color: #09090b;
+    --cc-btn-secondary-hover-bg: #09090b;
+    --cc-btn-secondary-hover-color: #ffffff;
+    --cc-toggle-on-bg: #09090b;
+    --cc-cookie-category-block-bg: #fbfbfb;
+    --cc-cookie-category-block-border: #e4e4e7;
+    --cc-overlay-bg: rgba(9, 9, 11, 0.45);
+    --cc-modal-border-radius: 0;
+    --cc-btn-border-radius: 0;
+    z-index: 80;
+  }
+
+  #cc-main .cm__btn,
+  #cc-main .pm__btn {
+    font-family: 'Geist Mono', ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    min-height: 42px;
+  }
+</style>
