@@ -44,6 +44,19 @@ function checkRateLimit(ip: string, path: string): boolean {
 }
 
 export const onRequest = defineMiddleware(async ({ request, cookies, locals, url }, next) => {
+  // Canonical URLs have no trailing slash, except the site root.
+  if (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    url.pathname.length > 1 &&
+    url.pathname.endsWith('/')
+  ) {
+    const destination = `${url.pathname.replace(/\/+$/, '')}${url.search}`;
+    return new Response(null, {
+      status: 301,
+      headers: { Location: destination },
+    });
+  }
+
   // 0. Temporarily redirect hidden directory routes to home (302) unless in Directus preview
   if (!SHOW_MEMBER_DIRECTORY && !isPreviewRequest(url, cookies) && isHiddenDirectoryPath(url.pathname)) {
     const targetPath = url.pathname.toLowerCase().startsWith('/en/') ? '/en' : '/';

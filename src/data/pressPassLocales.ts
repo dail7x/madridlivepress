@@ -30,6 +30,8 @@ export interface PressPassLocaleConfig {
     secondaryCtaLabel?: string;
     metadataStrip?: string[];
     secondaryNote: string;
+    socialProof: string;
+    midCtaLabel: string;
   };
   passCard: {
     badge: string;
@@ -118,8 +120,10 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       subtitle:
         'La credencial digital gratuita para periodistas, corresponsales y creadores de viajes, cultura y entretenimiento de Latinoamérica. Material oficial, primicias bajo embargo y pase verificable en tu móvil.',
       preQualification: '100% GRATUITO · SOLO PRENSA, MEDIOS Y CREADORES VERIFICADOS · VALIDACIÓN < 24H',
-      ctaLabel: 'Solicitar Pase Digital',
+      ctaLabel: 'Solicitar pase gratuito',
       secondaryNote: 'Sin costos ni suscripciones. Requiere perfil o medio activo verificable.',
+      socialProof: 'Lo emite Noche Madrid, asociación de 96 empresas de ocio y espectáculos de Madrid.',
+      midCtaLabel: 'Solicitar pase gratuito',
     },
     passCard: {
       badge: 'OFFICIAL PRESS PASS · 2026/27',
@@ -312,10 +316,12 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       subtitle:
         'The free digital credential for journalists, correspondents, and travel, culture and entertainment creators worldwide. Official press kits, embargoed exclusives and a verifiable pass in your mobile wallet.',
       preQualification: '100% FREE · PRESS, MEDIA & VERIFIED CREATORS ONLY · VALIDATION < 24H',
-      ctaLabel: 'Request Digital Pass',
+      ctaLabel: 'Request free pass',
       secondaryCtaLabel: 'VIEW BENEFITS',
       metadataStrip: ['100% FREE', 'PRESS & CREATORS ONLY', 'QR / WALLET', 'VALIDATION < 24H'],
       secondaryNote: 'No fees or subscriptions. Requires an active, verifiable outlet or profile.',
+      socialProof: 'Issued by Noche Madrid, an association of 96 nightlife and live-entertainment companies in Madrid.',
+      midCtaLabel: 'Request free pass',
     },
     passCard: {
       badge: 'OFFICIAL PRESS PASS · 2026/27',
@@ -505,10 +511,12 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       subtitle:
         'La credenziale digitale gratuita per giornalisti, corrispondenti e creator di viaggi, cultura e intrattenimento. Materiali ufficiali, anteprime sotto embargo e pass verificabile sul tuo smartphone.',
       preQualification: '100% GRATUITO · SOLO STAMPA, MEDIA E CREATOR VERIFICATI · VALIDAZIONE < 24H',
-      ctaLabel: 'Richiedi Pass Digitale',
+      ctaLabel: 'Richiedi pass gratuito',
       secondaryCtaLabel: 'SCOPRI I VANTAGGI',
       metadataStrip: ['100% GRATUITO', 'SOLO STAMPA E CREATOR', 'QR / WALLET', 'VALIDAZIONE < 24H'],
       secondaryNote: 'Nessun costo o abbonamento. È richiesto un media o profilo attivo verificabile.',
+      socialProof: 'Lo rilascia Noche Madrid, associazione di 96 imprese della vita notturna e dello spettacolo di Madrid.',
+      midCtaLabel: 'Richiedi pass gratuito',
     },
     passCard: {
       badge: 'OFFICIAL PRESS PASS · 2026/27',
@@ -689,10 +697,12 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       subtitle:
         'L’accréditation numérique gratuite pour les journalistes, correspondants et créateurs voyage, culture et divertissement. Dossiers officiels, exclusivités sous embargo et pass vérifiable sur votre mobile.',
       preQualification: '100% GRATUIT · PRESSE, MÉDIAS ET CRÉATEURS VÉRIFIÉS UNIQUEMENT · VALIDATION < 24H',
-      ctaLabel: 'Demander le Pass Numérique',
+      ctaLabel: 'Demander le pass gratuit',
       secondaryCtaLabel: 'VOIR LES AVANTAGES',
       metadataStrip: ['100% GRATUIT', 'PRESSE & CRÉATEURS UNIQUEMENT', 'QR / WALLET', 'VALIDATION < 24H'],
       secondaryNote: 'Sans frais ni abonnement. Un média ou profil actif vérifiable est requis.',
+      socialProof: 'Délivré par Noche Madrid, association de 96 entreprises de vie nocturne et de spectacles à Madrid.',
+      midCtaLabel: 'Demander le pass gratuit',
     },
     passCard: {
       badge: 'OFFICIAL PRESS PASS · 2026/27',
@@ -873,10 +883,12 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       subtitle:
         'Der kostenlose digitale Presseausweis für Journalisten, Korrespondenten sowie Reise-, Kultur- und Entertainment-Creator im DACH-Raum. Offizielle Pressemappen, Sperrfrist-Meldungen und ein prüfbarer Pass für Ihr Smartphone.',
       preQualification: '100% KOSTENLOS · NUR PRESSE, MEDIEN & VERIFIZIERTE CREATOR · PRÜFUNG < 24H',
-      ctaLabel: 'Digitalen Ausweis beantragen',
+      ctaLabel: 'Kostenlosen Ausweis beantragen',
       secondaryCtaLabel: 'VORTEILE ANSEHEN',
       metadataStrip: ['100% KOSTENLOS', 'NUR PRESSE & CREATOR', 'QR / WALLET', 'PRÜFUNG < 24H'],
       secondaryNote: 'Keine Gebühren oder Abos. Erfordert ein aktives, verifizierbares Medium oder Profil.',
+      socialProof: 'Ausgestellt von Noche Madrid, einem Verband von 96 Unternehmen aus Nachtleben und Veranstaltungen in Madrid.',
+      midCtaLabel: 'Kostenlosen Ausweis beantragen',
     },
     passCard: {
       badge: 'OFFICIAL PRESS PASS · 2026/27',
@@ -1057,10 +1069,12 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       subtitle:
         'A credencial digital gratuita para jornalistas, correspondentes e criadores de conteúdo de viagem, cultura e entretenimento. Material oficial, exclusivas sob embargo e passe verificável no seu celular.',
       preQualification: '100% GRATUITO · APENAS IMPRENSA, MÍDIA E CRIADORES VERIFICADOS · VALIDAÇÃO < 24H',
-      ctaLabel: 'Solicitar Passe Digital',
+      ctaLabel: 'Solicitar passe gratuito',
       secondaryCtaLabel: 'VER BENEFÍCIOS',
       metadataStrip: ['100% GRATUITO', 'IMPRENSA & CRIADORES', 'QR / WALLET', 'VALIDAÇÃO < 24H'],
       secondaryNote: 'Sem custos nem assinaturas. Requer mídia ou perfil ativo verificável.',
+      socialProof: 'Emitido pela Noche Madrid, associação de 96 empresas de vida noturna e espetáculos de Madri.',
+      midCtaLabel: 'Solicitar passe gratuito',
     },
     passCard: {
       badge: 'OFFICIAL PRESS PASS · 2026/27',
@@ -1241,10 +1255,12 @@ export const PRESS_PASS_LOCALES: Record<string, PressPassLocaleConfig> = {
       subtitle:
         'A credencial digital gratuita para jornalistas, correspondentes e criadores de conteúdo de viagens, cultura e entretenimento. Dossiers de imprensa oficiais, exclusivos sob embargo e passe verificável no seu telemóvel.',
       preQualification: '100% GRATUITO · APENAS IMPRENSA, COMUNICAÇÃO SOCIAL E CRIADORES VERIFICADOS · VALIDAÇÃO < 24H',
-      ctaLabel: 'Solicitar Passe Digital',
+      ctaLabel: 'Solicitar passe gratuito',
       secondaryCtaLabel: 'VER BENEFÍCIOS',
       metadataStrip: ['100% GRATUITO', 'IMPRENSA & CRIADORES', 'QR / WALLET', 'VALIDAÇÃO < 24H'],
       secondaryNote: 'Sem custos nem subscrições. Requer órgão de comunicação social ou perfil ativo verificável.',
+      socialProof: 'Emitido pela Noche Madrid, associação de 96 empresas de noite e espetáculos de Madrid.',
+      midCtaLabel: 'Solicitar passe gratuito',
     },
     passCard: {
       badge: 'OFFICIAL PRESS PASS · 2026/27',
