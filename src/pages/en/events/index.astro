@@ -3,6 +3,8 @@ import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
 import type { Evento } from '@/lib/directus';
 import { directus, readItems, getAssetUrl } from '@/lib/directus';
+import { isPastEventDate } from '@/lib/schema';
+import PressPassPromo from '@/components/ui/PressPassPromo.astro';
 
 export const prerender = false;
 
@@ -52,43 +54,57 @@ try {
       {eventos.map((ev) => {
         const title = ev.titulo_en || ev.titulo;
         const desc = ev.descripcion_en || ev.descripcion;
+        const past = isPastEventDate(ev.fecha_evento);
+        const open = !past && ev.pases_prensa_disponibles !== false;
         const dateStr = new Date(ev.fecha_evento).toLocaleDateString('en-US', {
           weekday: 'long',
           day: '2-digit',
           month: 'long',
           year: 'numeric',
         });
+        const href = `/en/events/${ev.slug_en || ev.slug}`;
 
         return (
           <article class="border border-zinc-200 bg-paper p-6 sm:p-8 hover:border-zinc-950 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="space-y-3 max-w-2xl">
               <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-zinc-500">
-                <span class="w-2 h-2 rounded-full bg-vermilion inline-block"></span>
+                <span class={`w-2 h-2 rounded-full inline-block ${past ? 'bg-zinc-400' : 'bg-vermilion'}`}></span>
                 <span class="font-bold text-zinc-950">{dateStr}</span>
                 <span>·</span>
-                <span>{(ev.sala as any)?.nombre || 'Teatro Barceló Madrid'}</span>
+                <span>{(ev.sala as any)?.nombre || 'Madrid'}</span>
+                {past && <span class="text-zinc-500">· Ended</span>}
               </div>
 
               <h2 class="font-display text-xl sm:text-2xl font-bold text-zinc-950">
-                {title}
+                <a href={href} class="hover:text-vermilion">{title}</a>
               </h2>
 
               <p class="font-sans text-sm text-zinc-600 leading-relaxed">
-                {desc}
+                {(desc || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}
               </p>
             </div>
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 font-mono text-xs">
               <a
-                href="/en/accreditation"
-                class="bg-zinc-950 hover:bg-vermilion text-white font-bold px-4 py-2.5 uppercase tracking-wider transition-colors text-center"
+                href={href}
+                class="border border-zinc-950 text-zinc-950 font-bold px-4 py-2.5 uppercase tracking-wider transition-colors text-center"
               >
-                Request Press Pass →
+                View event →
               </a>
+              {open && (
+                <a
+                  href="/en/accreditation"
+                  class="bg-zinc-950 hover:bg-vermilion text-white font-bold px-4 py-2.5 uppercase tracking-wider transition-colors text-center"
+                >
+                  Request Press Pass →
+                </a>
+              )}
             </div>
           </article>
         );
       })}
+
+      <PressPassPromo lang="en" />
     </div>
   </div>
 </Layout>

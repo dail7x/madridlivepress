@@ -9,6 +9,10 @@ import { resolveArticlePresentation, ARTICLE_BODY_CLASSES } from '@/lib/pressPre
 import type { Comunicado, Categoria, Portavoz } from '@/lib/directus';
 import { isHiddenCategory } from '@/lib/categories';
 import { directus, readItems, getAssetUrl, isPreviewRequest } from '@/lib/directus';
+import { isPressNoteContent } from '@/lib/contentRoutes';
+import { sanitizeCmsHtml } from '@/lib/htmlSanitize';
+import { authorJsonLd, publisherJsonLd, toIso8601Madrid } from '@/lib/schema';
+import PressPassPromo from '@/components/ui/PressPassPromo.astro';
 
 export const prerender = false;
 
@@ -53,6 +57,7 @@ try {
           'imagen_url_externa',
           'imagen_portada.*',
           'archivo_pdf.*',
+          'categorias_adicionales.categorias_id',
           'audio_habilitado',
           'audio_url',
           'audio_duracion',
@@ -105,12 +110,15 @@ const canonicalEsSlug = comunicado.slug;
 if (slug !== canonicalEsSlug) {
   return Astro.redirect(`/articulos/${canonicalEsSlug}`, 301);
 }
+if (isPressNoteContent(comunicado)) {
+  return Astro.redirect(`/notasdeprensa/${canonicalEsSlug}`, 301);
+}
 
 const rawCat = comunicado.categoria as Categoria | undefined;
 const cat = rawCat && !isHiddenCategory(rawCat) ? rawCat : undefined;
 const title = comunicado.titulo;
 const subtitle = comunicado.bajada;
-const body = comunicado.cuerpo || '';
+const body = sanitizeCmsHtml(comunicado.cuerpo || '');
 const formattedDate = new Date(comunicado.fecha_publicacion).toLocaleDateString('es-ES', {
   day: '2-digit',
   month: 'long',
@@ -170,7 +178,7 @@ const { lead, rest } = splitFirstParagraph(bodyForTeaser);
       '@type': 'Article',
       headline: title,
       description: subtitle || title,
-      datePublished: comunicado.fecha_publicacion,
+      datePublished: toIso8601Madrid(comunicado.fecha_publicacion),
       image: [imgUrl],
       isAccessibleForFree: isUnlocked ? 'true' : 'false',
       hasPart: {
@@ -178,11 +186,8 @@ const { lead, rest } = splitFirstParagraph(bodyForTeaser);
         isAccessibleForFree: 'false',
         cssSelector: '.press-pass-restricted-content'
       },
-      publisher: {
-        '@type': 'Organization',
-        name: 'Noche Madrid',
-        url: 'https://nochemadrid.org'
-      }
+      author: authorJsonLd(typeof comunicado.portavoz === 'object' ? comunicado.portavoz?.nombre : null),
+      publisher: publisherJsonLd(),
     })}
   />
 
@@ -368,6 +373,9 @@ const { lead, rest } = splitFirstParagraph(bodyForTeaser);
         </div>
       </section>
     )}
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+      <PressPassPromo lang="es" compact />
+    </div>
   </article>
 
   <!-- Global Modal for Downloads & Accreditation -->

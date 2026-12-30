@@ -4,6 +4,15 @@ import Footer from '@/components/ui/Footer.astro';
 import DirectusLivePreview from '@/components/ui/DirectusLivePreview.astro';
 import CookieConsent from '@/components/consent/CookieConsent.astro';
 import { SHOW_MEMBER_DIRECTORY } from '@/lib/features';
+import { chromeCopy, chromeLang } from '@/lib/chromeI18n';
+import {
+  PRESS_PASS_ROUTES,
+  PRESS_PASS_X_DEFAULT,
+  getPressPassRoute,
+  normalizePathname,
+  withSearch,
+} from '@/lib/pressPassRoutes';
+import { PRESS_X_HANDLE, PRESS_X_URL } from '@/lib/schema';
 import { ClientRouter } from 'astro:transitions';
 import '@/styles/global.css';
 
@@ -46,10 +55,15 @@ const siteBase = (Astro.url.origin && !Astro.url.origin.includes('localhost')
   ? Astro.url.origin
   : (Astro.site ? Astro.site.toString() : 'https://nochemadridpress.com')
 ).replace(/\/$/, '');
-const currentPath = Astro.url.pathname;
+const currentPath = normalizePathname(Astro.url.pathname);
 const canonicalURL = new URL(currentPath, siteBase);
-const isEn = lang === 'en' || currentPath.startsWith('/en');
+const uiLang = chromeLang(lang);
+const copy = chromeCopy(uiLang);
+const isEn = uiLang === 'en';
 const prefix = isEn ? '/en' : '';
+const pressPassRoute = getPressPassRoute(currentPath);
+const onPressPass = Boolean(pressPassRoute);
+const search = Astro.url.search;
 
 // Contextual default Open Graph image based on section
 function getOptimalDefaultOgImage(pathname: string): string {
@@ -112,6 +126,9 @@ function getAlternateLanguagePath(pathname: string, targetLang: 'es' | 'en'): st
     if (cleanPath.startsWith('/en/directory/')) return cleanPath.replace('/en/directory/', '/directorio/');
     if (cleanPath.startsWith('/en/directorio/')) return cleanPath.replace('/en/directorio/', '/directorio/');
     if (cleanPath === '/en/press-kits') return '/press-kits';
+    if (cleanPath === '/en/articles' || cleanPath === '/en/articulos') return '/articulos';
+    if (cleanPath.startsWith('/en/articles/')) return cleanPath.replace('/en/articles/', '/articulos/');
+    if (cleanPath.startsWith('/en/articulos/')) return cleanPath.replace('/en/articulos/', '/articulos/');
     if (cleanPath === '/en/coverage' || cleanPath === '/en/cobertura') return '/cobertura';
     if (cleanPath === '/en/archive' || cleanPath === '/en/archivo') return '/archivo';
     if (cleanPath === '/en/about' || cleanPath === '/en/sobre-el-sector' || cleanPath === '/en/sobre-nosotros') return '/sobre-nosotros';
@@ -131,6 +148,8 @@ function getAlternateLanguagePath(pathname: string, targetLang: 'es' | 'en'): st
     if (cleanPath === '/directorio') return '/en/directory';
     if (cleanPath.startsWith('/directorio/')) return cleanPath.replace('/directorio/', '/en/directory/');
     if (cleanPath === '/press-kits') return '/en/press-kits';
+    if (cleanPath === '/articulos') return '/en/articles';
+    if (cleanPath.startsWith('/articulos/')) return cleanPath.replace('/articulos/', '/en/articles/');
     if (cleanPath === '/cobertura') return '/en/coverage';
     if (cleanPath === '/archivo') return '/en/archive';
     if (cleanPath === '/sobre-el-sector' || cleanPath === '/sobre-nosotros') return '/en/about';
@@ -144,8 +163,12 @@ function getAlternateLanguagePath(pathname: string, targetLang: 'es' | 'en'): st
   return pathname;
 }
 
-const targetPathEs = alternateUrlEs || getAlternateLanguagePath(currentPath, 'es');
-const targetPathEn = alternateUrlEn || getAlternateLanguagePath(currentPath, 'en');
+const targetPathEs = onPressPass
+  ? '/latam/pase-prensa'
+  : alternateUrlEs || getAlternateLanguagePath(currentPath, 'es');
+const targetPathEn = onPressPass
+  ? '/en/press-pass'
+  : alternateUrlEn || getAlternateLanguagePath(currentPath, 'en');
 
 const readRuntimeEnv = (key: string): string =>
   (process.env[key] ?? (import.meta as any).env?.[key] ?? '').toString().trim();
@@ -169,7 +192,7 @@ const organizationSchema = {
         '@type': 'ImageObject',
         url: 'https://media.nochemadridpress.com/brand/logo-noche-madrid.png',
       },
-      sameAs: ['https://nochemadrid.org/', 'https://x.com/NocheMadrid'],
+      sameAs: ['https://nochemadrid.org/', PRESS_X_URL],
       publishingPrinciples: `${siteBase}/sobre-nosotros`,
       contactPoint: {
         '@type': 'ContactPoint',
@@ -213,7 +236,14 @@ const organizationSchema = {
     <link rel="canonical" href={canonicalURL.toString()} />
 
     <!-- Multilingual Hreflang Tags (AEO & International SEO) -->
-    {hreflangLinks && hreflangLinks.length > 0 ? (
+    {onPressPass ? (
+      <>
+        {PRESS_PASS_ROUTES.map((route) => (
+          <link rel="alternate" hreflang={route.hreflang} href={new URL(route.path, siteBase).toString()} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={new URL(PRESS_PASS_X_DEFAULT, siteBase).toString()} />
+      </>
+    ) : hreflangLinks && hreflangLinks.length > 0 ? (
       hreflangLinks.map((link) => (
         <link rel="alternate" hreflang={link.hreflang} href={new URL(link.href, siteBase).toString()} />
       ))
@@ -260,8 +290,8 @@ const organizationSchema = {
 
     <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@NocheMadrid" />
-    <meta name="twitter:creator" content="@NocheMadrid" />
+    <meta name="twitter:site" content={PRESS_X_HANDLE} />
+    <meta name="twitter:creator" content={PRESS_X_HANDLE} />
     <meta name="twitter:url" content={canonicalURL.toString()} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -436,19 +466,35 @@ const organizationSchema = {
         <div class="flex flex-col items-center gap-6 pb-2">
           <!-- ES / EN Vertical Language Switcher -->
           <div class="writing-vertical font-mono text-[11px] tracking-widest text-zinc-500">
-            <a
-              href={targetPathEs}
-              class={`hover:text-zinc-900 transition-colors ${!isEn ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}
-            >
-              ES
-            </a>
-            <span class="mx-1 text-zinc-300">/</span>
-            <a
-              href={targetPathEn}
-              class={`hover:text-zinc-900 transition-colors ${isEn ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}
-            >
-              EN
-            </a>
+            {onPressPass ? (
+              PRESS_PASS_ROUTES.map((route, idx) => (
+                <>
+                  {idx > 0 && <span class="mx-1 text-zinc-300">/</span>}
+                  <a
+                    href={withSearch(route.path, search)}
+                    class={`hover:text-zinc-900 transition-colors ${pressPassRoute?.path === route.path ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}
+                  >
+                    {route.label}
+                  </a>
+                </>
+              ))
+            ) : (
+              <>
+                <a
+                  href={targetPathEs}
+                  class={`hover:text-zinc-900 transition-colors ${!isEn ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}
+                >
+                  ES
+                </a>
+                <span class="mx-1 text-zinc-300">/</span>
+                <a
+                  href={targetPathEn}
+                  class={`hover:text-zinc-900 transition-colors ${isEn ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}
+                >
+                  EN
+                </a>
+              </>
+            )}
           </div>
 
           <!-- Madrid Live Clock -->
@@ -461,7 +507,7 @@ const organizationSchema = {
       <!-- Main Column (Offset by left rail on desktop) -->
       <div class="flex-1 md:pl-14 lg:pl-16 flex flex-col min-w-0 pb-16 md:pb-0">
         <!-- Top Minimalist Navigation Header -->
-        <Header lang={lang} alternateUrlEs={targetPathEs} alternateUrlEn={targetPathEn} />
+        <Header lang={uiLang} alternateUrlEs={targetPathEs} alternateUrlEn={targetPathEn} />
 
         <!-- Main Page Content -->
         <main class="flex-grow w-full">
@@ -469,7 +515,7 @@ const organizationSchema = {
         </main>
 
         <!-- Minimalist Editorial Footer -->
-        <Footer lang={lang} />
+        <Footer lang={uiLang} />
         <CookieConsent lang={lang} />
       </div>
     </div>
@@ -490,7 +536,7 @@ const organizationSchema = {
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
         </svg>
-        <span class="font-mono text-[8px] uppercase tracking-wider">{isEn ? 'NEWS' : 'NOTICIAS'}</span>
+        <span class="font-mono text-xs uppercase tracking-wider">{copy.news}</span>
       </a>
 
       <a
@@ -503,7 +549,7 @@ const organizationSchema = {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
         </svg>
-        <span class="font-mono text-[8px] uppercase tracking-wider">{isEn ? 'KITS' : 'PRESS KITS'}</span>
+        <span class="font-mono text-xs uppercase tracking-wider">{copy.kits}</span>
       </a>
 
       {SHOW_MEMBER_DIRECTORY ? (
@@ -519,7 +565,7 @@ const organizationSchema = {
             <line x1="3" y1="9" x2="21" y2="9"></line>
             <line x1="9" y1="21" x2="9" y2="9"></line>
           </svg>
-          <span class="font-mono text-[8px] uppercase tracking-wider">{isEn ? 'VENUES' : 'DIRECTORIO'}</span>
+          <span class="font-mono text-xs uppercase tracking-wider">{copy.venues}</span>
         </a>
       ) : (
         <a
@@ -533,12 +579,12 @@ const organizationSchema = {
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
           </svg>
-          <span class="font-mono text-[8px] uppercase tracking-wider">{isEn ? 'STUDIES' : 'ESTUDIOS'}</span>
+          <span class="font-mono text-xs uppercase tracking-wider">{copy.studies}</span>
         </a>
       )}
 
       <a
-        href={`${prefix}/archivo`}
+        href={isEn ? '/en/archive' : '/archivo'}
         data-astro-prefetch="hover"
         class={`flex flex-col items-center justify-center gap-1 flex-1 py-1 transition-colors active:scale-[0.95] ${
           currentPath.includes('/archivo') ? 'text-zinc-950 font-bold' : 'text-zinc-500 hover:text-zinc-950'
@@ -549,7 +595,7 @@ const organizationSchema = {
           <rect x="1" y="3" width="22" height="5"></rect>
           <line x1="10" y1="12" x2="14" y2="12"></line>
         </svg>
-        <span class="font-mono text-[8px] uppercase tracking-wider">{isEn ? 'ARCHIVE' : 'ARCHIVO'}</span>
+        <span class="font-mono text-xs uppercase tracking-wider">{copy.archive}</span>
       </a>
 
       <a
@@ -564,7 +610,7 @@ const organizationSchema = {
           <line x1="12" y1="16" x2="12" y2="12"></line>
           <line x1="12" y1="8" x2="12.01" y2="8"></line>
         </svg>
-        <span class="font-mono text-[8px] uppercase tracking-wider">{isEn ? 'ABOUT' : 'NOSOTROS'}</span>
+        <span class="font-mono text-xs uppercase tracking-wider">{copy.about}</span>
       </a>
     </nav>
 

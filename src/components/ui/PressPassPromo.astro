@@ -1,0 +1,70 @@
+---
+import { pressPassPathForLang } from '@/lib/pressPassRoutes';
+
+interface Props {
+  lang?: 'es' | 'en' | 'it' | 'fr' | 'de' | 'pt';
+  compact?: boolean;
+}
+
+const { lang = 'es', compact = false } = Astro.props;
+const href = pressPassPathForLang(lang);
+
+const copy = {
+  es: {
+    kicker: 'PASE DE PRENSA DIGITAL',
+    title: 'Solicita el pase gratuito para cubrir la noche de Madrid',
+    body: 'Lo emite Noche Madrid, asociación de 96 empresas de ocio y espectáculos de Madrid.',
+    cta: 'Solicitar pase gratuito',
+  },
+  en: {
+    kicker: 'DIGITAL PRESS PASS',
+    title: 'Request the free pass to cover Madrid nightlife',
+    body: 'Issued by Noche Madrid, an association of 96 nightlife and live-entertainment companies in Madrid.',
+    cta: 'Request free pass',
+  },
+  it: {
+    kicker: 'PASS STAMPA DIGITALE',
+    title: 'Richiedi il pass gratuito per raccontare la notte di Madrid',
+    body: 'Lo rilascia Noche Madrid, associazione di 96 imprese della vita notturna e dello spettacolo di Madrid.',
+    cta: 'Richiedi pass gratuito',
+  },
+  fr: {
+    kicker: 'PASS PRESSE NUMÉRIQUE',
+    title: 'Demandez le pass gratuit pour couvrir la nuit madrilène',
+    body: 'Délivré par Noche Madrid, association de 96 entreprises de vie nocturne et de spectacles à Madrid.',
+    cta: 'Demander le pass gratuit',
+  },
+  de: {
+    kicker: 'DIGITALER PRESSEAUSWEIS',
+    title: 'Kostenlosen Ausweis für die Berichterstattung über Madrids Nachtleben beantragen',
+    body: 'Ausgestellt von Noche Madrid, einem Verband von 96 Unternehmen aus Nachtleben und Veranstaltungen in Madrid.',
+    cta: 'Kostenlosen Ausweis beantragen',
+  },
+  pt: {
+    kicker: 'PASSE DE IMPRENSA DIGITAL',
+    title: 'Peça o passe gratuito para cobrir a noite de Madrid',
+    body: 'Emitido pela Noche Madrid, associação de 96 empresas de noite e espetáculos de Madrid.',
+    cta: 'Solicitar passe gratuito',
+  },
+}[lang] || {
+  kicker: 'PASE DE PRENSA DIGITAL',
+  title: 'Solicita el pase gratuito para cubrir la noche de Madrid',
+  body: 'Lo emite Noche Madrid, asociación de 96 empresas de ocio y espectáculos de Madrid.',
+  cta: 'Solicitar pase gratuito',
+};
+---
+
+<aside class={`border border-zinc-950 bg-paper ${compact ? 'p-4' : 'p-5 sm:p-6'} flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
+  <div class="space-y-1.5 min-w-0">
+    <p class="font-mono text-xs font-bold uppercase tracking-[0.14em] text-vermilion">{copy.kicker}</p>
+    <p class="font-display text-lg sm:text-xl font-bold text-zinc-950 tracking-tight">{copy.title}</p>
+    <p class="font-sans text-sm text-zinc-600 leading-relaxed">{copy.body}</p>
+  </div>
+  <a
+    href={href}
+    class="shrink-0 inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-vermilion text-white font-mono text-xs font-bold uppercase tracking-wider px-4 py-3 transition-colors"
+  >
+    <span>{copy.cta}</span>
+    <span aria-hidden="true">↗</span>
+  </a>
+</aside>

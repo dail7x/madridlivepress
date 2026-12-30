@@ -1,6 +1,11 @@
 ---
 import { SHOW_MEMBER_DIRECTORY } from '@/lib/features';
 import { association, pressOffice } from '@/lib/contacts';
+import {
+  PRESS_PASS_ROUTES,
+  getPressPassRoute,
+  withSearch,
+} from '@/lib/pressPassRoutes';
 
 interface Props {
   lang?: 'es' | 'en' | 'it' | 'fr' | 'de' | 'pt';
@@ -9,8 +14,11 @@ interface Props {
 }
 
 const { lang = 'es', alternateUrlEs, alternateUrlEn } = Astro.props;
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const isEn = lang === 'en' || currentPath.startsWith('/en');
+const pressPassRoute = getPressPassRoute(currentPath);
+const onPressPass = Boolean(pressPassRoute);
+const search = Astro.url.search;
 const pressUser = Astro.locals.pressUser;
 
 function getAlternateLanguagePath(pathname: string, targetLang: 'es' | 'en'): string {
@@ -190,12 +198,30 @@ const navItems = (isEn
         </a>
 
         <div class="flex items-center gap-2">
-          <a
-            href={isEn ? targetPathEs : targetPathEn}
-            class="font-mono text-xs font-bold text-zinc-950 uppercase tracking-widest px-2 py-1"
-          >
-            {isEn ? 'ES' : 'EN'}
-          </a>
+          {onPressPass ? (
+            <details class="relative">
+              <summary class="font-mono text-xs font-bold text-zinc-950 uppercase tracking-widest px-2 py-1 cursor-pointer list-none">
+                {pressPassRoute?.label || 'ES'}
+              </summary>
+              <div class="absolute right-0 mt-1 z-50 border border-zinc-200 bg-paper p-2 flex flex-col gap-1 min-w-[4.5rem] shadow-sm">
+                {PRESS_PASS_ROUTES.map((route) => (
+                  <a
+                    href={withSearch(route.path, search)}
+                    class={`font-mono text-xs uppercase tracking-widest px-2 py-1 ${pressPassRoute?.path === route.path ? 'font-bold text-vermilion' : 'text-zinc-700'}`}
+                  >
+                    {route.label}
+                  </a>
+                ))}
+              </div>
+            </details>
+          ) : (
+            <a
+              href={isEn ? targetPathEs : targetPathEn}
+              class="font-mono text-xs font-bold text-zinc-950 uppercase tracking-widest px-2 py-1"
+            >
+              {isEn ? 'ES' : 'EN'}
+            </a>
+          )}
 
           <button
             id="mobileMenuBtn"
@@ -266,15 +292,28 @@ const navItems = (isEn
         <h4 class="font-mono text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-3">
           {isEn ? 'Language' : 'Idioma'}
         </h4>
-        <div class="flex gap-4 font-mono text-xs">
-          <a href={targetPathEs} class={!isEn ? 'font-bold text-vermilion' : 'text-zinc-600'}>
-            Castellano (ES)
-          </a>
-          <span class="text-zinc-300">/</span>
-          <a href={targetPathEn} class={isEn ? 'font-bold text-vermilion' : 'text-zinc-600'}>
-            English (EN)
-          </a>
-        </div>
+        {onPressPass ? (
+          <div class="flex flex-wrap gap-3 font-mono text-xs">
+            {PRESS_PASS_ROUTES.map((route) => (
+              <a
+                href={withSearch(route.path, search)}
+                class={pressPassRoute?.path === route.path ? 'font-bold text-vermilion' : 'text-zinc-600'}
+              >
+                {route.label}
+              </a>
+            ))}
+          </div>
+        ) : (
+          <div class="flex gap-4 font-mono text-xs">
+            <a href={targetPathEs} class={!isEn ? 'font-bold text-vermilion' : 'text-zinc-600'}>
+              Castellano (ES)
+            </a>
+            <span class="text-zinc-300">/</span>
+            <a href={targetPathEn} class={isEn ? 'font-bold text-vermilion' : 'text-zinc-600'}>
+              English (EN)
+            </a>
+          </div>
+        )}
       </div>
     </div>
   </div>

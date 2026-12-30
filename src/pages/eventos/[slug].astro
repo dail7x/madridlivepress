@@ -1,105 +1,164 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import { directus, readItems, getAssetUrl } from '@/lib/directus';
+import type { Evento, Sala } from '@/lib/directus';
+import { isPastEventDate } from '@/lib/schema';
+import PressPassPromo from '@/components/ui/PressPassPromo.astro';
+import { sanitizeCmsHtml } from '@/lib/htmlSanitize';
 
 export const prerender = false;
 
 const { slug } = Astro.params;
+if (!slug) {
+  return Astro.redirect('/eventos', 301);
+}
+
+if (slug === 'conferencia-anual-nochemadrid-2026') {
+  return Astro.redirect('/eventos/conferencia-anual-premios-nochemadrid-2026', 301);
+}
+
+let evento: Evento | null = null;
+try {
+  const res = await directus.request(
+    readItems('eventos' as any, {
+      filter: {
+        status: { _eq: 'published' },
+        _or: [{ slug: { _eq: slug } }, { slug_en: { _eq: slug } }],
+      },
+      fields: [
+        'id',
+        'titulo',
+        'titulo_en',
+        'slug',
+        'slug_en',
+        'fecha_evento',
+        'descripcion',
+        'descripcion_en',
+        'pases_prensa_disponibles',
+        'fecha_limite_acreditacion',
+        'imagen_portada.*',
+        { sala: ['id', 'nombre', 'direccion', 'distrito'] },
+      ],
+      limit: 1,
+    })
+  );
+  evento = ((res as any) || [])[0] || null;
+} catch (e) {
+  console.error('Error loading event:', e);
+}
+
+if (!evento) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+if (slug !== evento.slug) {
+  return Astro.redirect(`/eventos/${evento.slug}`, 301);
+}
+
+const sala = evento.sala as Sala | undefined;
+const past = isPastEventDate(evento.fecha_evento);
+const accreditationOpen = !past && evento.pases_prensa_disponibles !== false;
+const dateStr = new Date(evento.fecha_evento).toLocaleString('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Madrid',
+});
+const imgUrl = evento.imagen_portada ? getAssetUrl(evento.imagen_portada, { width: 1200, height: 630, format: 'webp' }) : undefined;
 ---
 
 <Layout
-  title="Conferencia Anual de la Noche y Premios NocheMadrid 2026 | Noche Madrid Press"
-  description="Ficha oficial de convocatoria, acreditación de medios y dossier de la Conferencia Anual de NocheMadrid 2026."
+  title={`${evento.titulo} | Noche Madrid Press`}
+  description={(evento.descripcion || evento.titulo).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}
+  image={imgUrl}
   lang="es"
+  alternateUrlEs={`/eventos/${evento.slug}`}
+  alternateUrlEn={`/en/events/${evento.slug_en || evento.slug}`}
 >
   <article class="w-full bg-paper pb-16">
-    <!-- Breadcrumb -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-4">
-      <div class="font-mono text-[11px] sm:text-xs text-zinc-600 uppercase tracking-widest flex items-center gap-2">
+      <div class="font-mono text-xs text-zinc-600 uppercase tracking-widest flex items-center gap-2">
         <a href="/eventos" class="hover:text-zinc-950 transition-colors">CONVOCATORIAS</a>
         <span class="text-zinc-300">/</span>
-        <span class="text-zinc-700">AGENDA OFICIAL</span>
-        <span class="text-zinc-300">/</span>
-        <span class="text-zinc-950 font-bold">EVENTO-01</span>
+        <span class="text-zinc-950 font-bold">{evento.slug}</span>
       </div>
     </div>
 
-    <!-- Main Content Grid -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <!-- Left: Event Information -->
         <div class="lg:col-span-7 space-y-6">
-          <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-vermilion font-bold">
-            <span class="w-2.5 h-2.5 rounded-full bg-vermilion inline-block animate-pulse"></span>
-            <span>RUEDA DE PRENSA OFICIAL · ACREDITACIONES ABIERTAS</span>
+          <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-wider font-bold">
+            {past ? (
+              <>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-400 inline-block"></span>
+                <span class="text-zinc-600">EVENTO FINALIZADO</span>
+              </>
+            ) : (
+              <>
+                <span class="w-2.5 h-2.5 rounded-full bg-vermilion inline-block animate-pulse"></span>
+                <span class="text-vermilion">
+                  {accreditationOpen ? 'CONVOCATORIA · ACREDITACIONES ABIERTAS' : 'CONVOCATORIA'}
+                </span>
+              </>
+            )}
           </div>
 
           <h1 class="font-display text-3xl sm:text-5xl font-bold text-zinc-950 tracking-tight leading-tight">
-            Conferencia Anual de la Noche y Entrega de Premios NocheMadrid 2026
+            {evento.titulo}
           </h1>
 
-          <div class="prose prose-zinc max-w-none font-sans text-sm sm:text-base text-zinc-700 leading-relaxed space-y-4">
-            <p>
-              El gabinete de comunicación de NocheMadrid convoca a los medios de comunicación, redactores económicos, agencias internacionales y equipos audiovisuales a la presentación oficial de los datos de cierre del ejercicio 2025-2026 y la entrega de los Premios NocheMadrid a la Innovación y Sostenibilidad.
-            </p>
-            <h3>Orden del Día de la Convocatoria</h3>
-            <ul class="font-mono text-xs text-zinc-800 space-y-2">
-              <li><strong>10:30 CET:</strong> Recepción y entrega de pases de prensa y kits de prensa oficiales.</li>
-              <li><strong>11:00 CET:</strong> Apertura a cargo de Alejandro Zamarro, Presidente de NocheMadrid.</li>
-              <li><strong>11:30 CET:</strong> Presentación del Estudio de Impacto Turístico e Inversión Cultural.</li>
-              <li><strong>12:00 CET:</strong> Entrega de Premios NocheMadrid 2026 y turno de preguntas para medios.</li>
-              <li><strong>12:45 CET:</strong> Canutazo de prensa y entrevistas individuales con portavoces.</li>
-            </ul>
-          </div>
+          {evento.descripcion && (
+            <div
+              class="prose prose-zinc max-w-none font-sans text-sm sm:text-base text-zinc-700 leading-relaxed"
+              set:html={sanitizeCmsHtml(evento.descripcion)}
+            />
+          )}
 
-          <!-- Quick Action Buttons -->
           <div class="flex flex-wrap items-center gap-4 pt-4 border-t border-zinc-200 font-mono text-xs">
-            <a
-              href="/acreditaciones"
-              class="bg-vermilion hover:bg-rose-700 text-white font-bold py-3.5 px-6 uppercase tracking-wider transition-colors active:scale-[0.98]"
-            >
-              Solicitar Acreditación de Prensa ↗
-            </a>
+            {accreditationOpen ? (
+              <a
+                href="/acreditaciones"
+                class="bg-vermilion hover:bg-rose-700 text-white font-bold py-3.5 px-6 uppercase tracking-wider transition-colors"
+              >
+                Solicitar Acreditación de Prensa ↗
+              </a>
+            ) : (
+              <span class="border border-zinc-300 text-zinc-600 font-bold py-3.5 px-6 uppercase tracking-wider">
+                Acreditación cerrada
+              </span>
+            )}
             <a
               href="/press-kits"
-              class="border border-zinc-950 hover:bg-zinc-100 text-zinc-950 font-bold py-3.5 px-6 uppercase tracking-wider transition-colors active:scale-[0.98]"
+              class="border border-zinc-950 hover:bg-zinc-100 text-zinc-950 font-bold py-3.5 px-6 uppercase tracking-wider transition-colors"
             >
-              Descargar Dossier Previo ↓
+              Press kits ↓
             </a>
           </div>
         </div>
 
-        <!-- Right: Technical Card & Venue Specs -->
         <div class="lg:col-span-5 space-y-6">
           <div class="border-2 border-zinc-950 p-6 bg-canvas space-y-4 font-mono text-xs">
-            <h3 class="font-bold text-sm text-zinc-950 uppercase tracking-wider border-b border-zinc-200 pb-2">
-              DATOS TÉCNICOS DE LA CONVOCATORIA
-            </h3>
-
+            <h2 class="font-bold text-sm text-zinc-950 uppercase tracking-wider border-b border-zinc-200 pb-2">
+              DATOS DE LA CONVOCATORIA
+            </h2>
             <div class="space-y-3">
               <div>
-                <span class="text-zinc-500 uppercase text-[10px] block">Fecha y Hora</span>
-                <span class="font-bold text-zinc-950 text-sm">Jueves, 15 de Octubre de 2026 · 11:00 CET</span>
+                <span class="text-zinc-500 uppercase text-xs block">Fecha y Hora</span>
+                <span class="font-bold text-zinc-950 text-sm">{dateStr}</span>
               </div>
-
-              <div>
-                <span class="text-zinc-500 uppercase text-[10px] block">Recinto Oficial</span>
-                <span class="font-bold text-zinc-950 text-sm">Teatro Eslava</span>
-                <span class="text-zinc-600 block text-[11px]">Calle Arenal, 11 (Sol / Ópera, Madrid)</span>
-              </div>
-
-              <div>
-                <span class="text-zinc-500 uppercase text-[10px] block">Instalaciones para Medios</span>
-                <span class="text-zinc-800 text-[11px] block">
-                  Tarima para cámaras de televisión, splitter de audio balanceado, red Wi-Fi dedicada para agencias y cabina de traducción simultánea ES/EN.
-                </span>
-              </div>
-
-              <div class="pt-2 border-t border-zinc-200">
-                <span class="text-zinc-500 uppercase text-[10px] block">Contacto de Prensa en Sala</span>
-                <span class="font-bold text-zinc-950">Gabinete de Comunicación Noche Madrid: Jesús Martínez — Tel. 667 456 989</span>
-              </div>
+              {sala && (
+                <div>
+                  <span class="text-zinc-500 uppercase text-xs block">Recinto</span>
+                  <span class="font-bold text-zinc-950 text-sm">{sala.nombre}</span>
+                  {sala.direccion && <span class="text-zinc-600 block text-xs">{sala.direccion}</span>}
+                </div>
+              )}
             </div>
           </div>
+          <PressPassPromo lang="es" compact />
         </div>
       </div>
     </div>

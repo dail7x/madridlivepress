@@ -10,6 +10,10 @@ import PressPassModal from '@/components/ui/PressPassModal.astro';
 import type { Comunicado, Categoria, Portavoz } from '@/lib/directus';
 import { directus, readItems, getAssetUrl, isPreviewRequest } from '@/lib/directus';
 import { directusAttr } from '@/lib/visualEditing';
+import { isPressNoteContent } from '@/lib/contentRoutes';
+import { sanitizeCmsHtml } from '@/lib/htmlSanitize';
+import { authorJsonLd, publisherJsonLd, toIso8601Madrid } from '@/lib/schema';
+import PressPassPromo from '@/components/ui/PressPassPromo.astro';
 
 export const prerender = false;
 
@@ -52,6 +56,7 @@ try {
         'imagen_portada.*',
         'archivo_pdf.*',
         'archivo_pdf_en.*',
+        'categorias_adicionales.categorias_id',
         'audio_habilitado',
         'audio_url',
         'audio_duracion',
@@ -81,9 +86,7 @@ if (slug !== canonicalEnSlug) {
   return Astro.redirect(`/en/news/${canonicalEnSlug}`, 301);
 }
 
-// Redirect editorial articles to /en/articles/
-const catIdNumEn = typeof comunicado.categoria === 'object' ? Number((comunicado.categoria as any)?.id) : Number(comunicado.categoria);
-if (catIdNumEn && catIdNumEn !== 1) {
+if (!isPressNoteContent(comunicado)) {
   return Astro.redirect(`/en/articles/${canonicalEnSlug}`, 301);
 }
 
@@ -92,7 +95,7 @@ const cat = rawCat && !isHiddenCategory(rawCat) ? rawCat : undefined;
 const portavoz = comunicado.portavoz as Portavoz | undefined;
 const title = comunicado.titulo_en || comunicado.titulo;
 const subtitle = comunicado.bajada_en || comunicado.bajada;
-const body = comunicado.cuerpo_en || comunicado.cuerpo || '';
+const body = sanitizeCmsHtml(comunicado.cuerpo_en || comunicado.cuerpo || '');
 const formattedDate = new Date(comunicado.fecha_publicacion).toLocaleDateString('en-US', {
   day: '2-digit',
   month: 'long',
@@ -141,14 +144,11 @@ const isAuthed = !!pressUser;
       '@type': 'NewsArticle',
       headline: title,
       description: subtitle || title,
-      datePublished: comunicado.fecha_publicacion,
+      datePublished: toIso8601Madrid(comunicado.fecha_publicacion),
       image: [imgUrl],
       isAccessibleForFree: 'true',
-      publisher: {
-        '@type': 'Organization',
-        name: 'Noche Madrid Press',
-        url: 'https://nochemadridpress.org'
-      }
+      author: authorJsonLd(portavoz?.nombre),
+      publisher: publisherJsonLd(),
     })}
   />
 
@@ -308,6 +308,8 @@ const isAuthed = !!pressUser;
           </button>
         )}
       </div>
+
+      <PressPassPromo lang="en" compact />
     </div>
   </article>
 

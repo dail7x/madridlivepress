@@ -16,22 +16,22 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
   <!-- ARCHITECTURAL WIREFRAME HEADER (Faithful to nochemadridpress.com) -->
   <section class="w-full bg-paper border-b border-zinc-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-5">
-      <div class="w-full h-8 sm:h-14 lg:h-18 overflow-hidden flex items-end select-none pointer-events-none">
-        <span class="font-display font-black uppercase text-[2.15rem] sm:text-6xl lg:text-7xl xl:text-[5.25rem] tracking-tight leading-none text-wireframe block translate-y-1 sm:translate-y-2 whitespace-nowrap">
+      <div class="w-full min-h-[2.75rem] sm:min-h-[3.75rem] lg:min-h-[4.75rem] flex items-end select-none pointer-events-none pb-1">
+        <span class="font-display font-black uppercase text-[1.85rem] sm:text-6xl lg:text-7xl xl:text-[5.25rem] tracking-tight leading-none text-wireframe block whitespace-nowrap">
           {wireframeTitle}
         </span>
       </div>
 
       <!-- Hairline Status Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-0.5 sm:gap-1.5 pt-1.5 sm:pt-2 pb-1.5 sm:pb-2.5 border-b border-zinc-200">
-        <div class="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] text-zinc-600 uppercase tracking-wider">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1 sm:gap-1.5 pt-2 sm:pt-2 pb-2 sm:pb-2.5 border-b border-zinc-200">
+        <div class="flex items-center gap-2 font-mono text-xs text-zinc-600 uppercase tracking-wider">
           <span class="w-2 h-2 rounded-full bg-vermilion inline-block shrink-0"></span>
           <span class="font-bold text-zinc-950">{hero.statusLabel || 'SALA DE PRENSA EN DIRECTO'}</span>
           <span class="text-zinc-300">·</span>
           <span>NOCHEMADRID</span>
         </div>
 
-        <div class="font-mono text-[10px] sm:text-[11px] text-zinc-500 uppercase tracking-wider">
+        <div class="font-mono text-xs text-zinc-500 uppercase tracking-wider">
           {hero.statusSubLabel || '100% GRATUITO · VALIDACIÓN < 24H'}
         </div>
       </div>
@@ -46,7 +46,7 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
             <div class="space-y-2.5 sm:space-y-5">
               <!-- Eyebrow with Vermilion Underline -->
               <div class="inline-block">
-                <span class="font-mono text-[10px] sm:text-[11px] font-bold text-zinc-950 uppercase tracking-widest block">
+                <span class="font-mono text-xs font-bold text-zinc-950 uppercase tracking-widest block">
                   {hero.eyebrowCode || 'PASE DIGITAL / 001'}
                 </span>
                 <span class="block h-0.5 w-full bg-vermilion mt-1"></span>
@@ -75,7 +75,7 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
               <!-- Sharp Swiss Hairline Pre-Qualification Label -->
               <div class="inline-flex items-center gap-2 border border-zinc-950 bg-paper px-2.5 py-1 sm:px-3 sm:py-1.5">
                 <span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0"></span>
-                <span class="font-mono text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.12em] text-zinc-950 uppercase leading-tight">
+                <span class="font-mono text-xs font-bold tracking-[0.08em] text-zinc-950 uppercase leading-tight">
                   {hero.preQualification}
                 </span>
               </div>
@@ -86,14 +86,17 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
               <a
                 href="#solicitar-pase"
                 data-hero-cta
-                class="bg-zinc-950 hover:bg-vermilion text-white font-bold px-4 py-2.5 sm:px-5 sm:py-3 uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs"
+                class="bg-zinc-950 hover:bg-vermilion text-white font-bold px-4 py-2.5 sm:px-5 sm:py-3 uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2 text-xs"
               >
                 <span>{hero.ctaLabel}</span>
                 <span aria-hidden="true">↗</span>
               </a>
+              <p class="font-sans text-xs sm:text-sm text-zinc-600 leading-relaxed sm:basis-full">
+                {hero.socialProof}
+              </p>
               <a
                 href="#beneficios"
-                class="border border-zinc-950 bg-paper hover:bg-zinc-100 text-zinc-950 font-bold px-4 py-2.5 sm:px-5 sm:py-3 uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs"
+                class="border border-zinc-950 bg-paper hover:bg-zinc-100 text-zinc-950 font-bold px-4 py-2.5 sm:px-5 sm:py-3 uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2 text-xs"
               >
                 <span>{hero.secondaryCtaLabel || 'VER BENEFICIOS'}</span>
                 <span aria-hidden="true">↓</span>
@@ -102,7 +105,7 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
           </div>
 
           <!-- Metadata Footer Strip -->
-          <div class="border-t border-zinc-200 bg-canvas px-4 sm:px-8 py-2 sm:py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3 font-mono text-[9.5px] sm:text-[11px] text-zinc-600 tracking-wider uppercase">
+          <div class="border-t border-zinc-200 bg-canvas px-4 sm:px-8 py-2 sm:py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3 font-mono text-xs text-zinc-600 tracking-wider uppercase">
             {(hero.metadataStrip || ['100% GRATUITO', 'SOLO PRENSA Y CREADORES', 'QR / WALLET', 'VALIDACIÓN < 24H']).map((item, idx) => (
               <>
                 {idx > 0 && <span class="text-zinc-300">|</span>}
@@ -133,7 +136,7 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
                     <circle cx="32.5" cy="26.5" r="3" fill="#E11D48" />
                   </svg>
                   <div>
-                    <p class="font-mono text-[10px] font-bold tracking-[0.18em] text-zinc-400 uppercase leading-tight">
+                    <p class="font-mono text-xs font-bold tracking-[0.18em] text-zinc-400 uppercase leading-tight">
                       {passCard.badge}
                     </p>
                     <p class="font-display text-sm font-black tracking-tight text-white uppercase mt-0.5">
@@ -141,7 +144,7 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
                     </p>
                   </div>
                 </div>
-                <span class="font-mono text-[9px] font-bold tracking-[0.14em] uppercase px-2 py-1 border border-zinc-700 text-zinc-200 shrink-0">
+                <span class="font-mono text-xs font-bold tracking-[0.14em] uppercase px-2 py-1 border border-zinc-700 text-zinc-200 shrink-0">
                   PRESS
                 </span>
               </div>
@@ -149,19 +152,19 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
               <!-- Pass Metadata Grid -->
               <div class="grid grid-cols-2 gap-x-4 gap-y-4 py-1 border-b border-zinc-800 pb-5">
                 <div>
-                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.holderLabel}</p>
+                  <p class="font-mono text-xs tracking-[0.18em] text-zinc-500 uppercase">{passCard.holderLabel}</p>
                   <p class="font-mono text-xs font-bold text-white mt-1">{passCard.holderValue}</p>
                 </div>
                 <div>
-                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.accessLabel}</p>
+                  <p class="font-mono text-xs tracking-[0.18em] text-zinc-500 uppercase">{passCard.accessLabel}</p>
                   <p class="font-mono text-xs font-bold text-white mt-1">{passCard.accessValue}</p>
                 </div>
                 <div>
-                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.idLabel}</p>
+                  <p class="font-mono text-xs tracking-[0.18em] text-zinc-500 uppercase">{passCard.idLabel}</p>
                   <p class="font-mono text-xs font-semibold text-zinc-300 mt-1">{passCard.idValue}</p>
                 </div>
                 <div>
-                  <p class="font-mono text-[9px] tracking-[0.18em] text-zinc-500 uppercase">{passCard.validLabel}</p>
+                  <p class="font-mono text-xs tracking-[0.18em] text-zinc-500 uppercase">{passCard.validLabel}</p>
                   <p class="font-mono text-xs font-semibold text-zinc-300 mt-1">{passCard.validValue}</p>
                 </div>
               </div>
@@ -171,11 +174,11 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
                 <div class="flex flex-col gap-2 min-w-0">
                   <div class="inline-flex items-center gap-2">
                     <span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0"></span>
-                    <span class="font-mono text-[10px] font-bold tracking-[0.14em] text-white uppercase">
+                    <span class="font-mono text-xs font-bold tracking-[0.14em] text-white uppercase">
                       {passCard.verifiedTag}
                     </span>
                   </div>
-                  <p class="font-mono text-[10px] text-zinc-400 leading-relaxed">
+                  <p class="font-mono text-xs text-zinc-400 leading-relaxed">
                     {passCard.subtitle} · QR / APPLE &amp; GOOGLE WALLET
                   </p>
                 </div>
@@ -245,7 +248,7 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
             </div>
 
             <!-- Flat Wallet Footer Bar -->
-            <div class="border-t border-zinc-800 px-6 sm:px-7 py-3 flex items-center justify-between font-mono text-[10px] font-bold tracking-[0.12em] uppercase text-zinc-300">
+            <div class="border-t border-zinc-800 px-6 sm:px-7 py-3 flex items-center justify-between font-mono text-xs font-bold tracking-[0.12em] uppercase text-zinc-300">
               <span>{passCard.walletApple}</span>
               <span class="text-zinc-600">|</span>
               <span>{passCard.walletGoogle}</span>
@@ -288,6 +291,16 @@ const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
             </p>
           </article>
         ))}
+      </div>
+
+      <div class="mt-10 flex justify-center">
+        <a
+          href="#solicitar-pase"
+          class="bg-zinc-950 hover:bg-vermilion text-white font-mono text-xs font-bold uppercase tracking-wider px-5 py-3 transition-colors inline-flex items-center gap-2"
+        >
+          <span>{hero.midCtaLabel}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
     </div>
   </section>

@@ -6,6 +6,8 @@ import PressPassModal from '@/components/ui/PressPassModal.astro';
 import TranslationFallbackBanner from '@/components/ui/TranslationFallbackBanner.astro';
 import type { Categoria, Portavoz } from '@/lib/directus';
 import { getComunicadoForLocale, getAssetUrl } from '@/lib/directus';
+import { sanitizeCmsHtml } from '@/lib/htmlSanitize';
+import { authorJsonLd, publisherJsonLd, toIso8601Madrid } from '@/lib/schema';
 
 export const prerender = false;
 
@@ -21,7 +23,8 @@ if (!localized) {
   return Astro.redirect('/');
 }
 
-const { comunicado, title, subtitle, body, audioScript, keyPoints, isFallback, fallbackLang } = localized;
+const { comunicado, title, subtitle, body: rawBody, audioScript, keyPoints, isFallback, fallbackLang } = localized;
+const body = sanitizeCmsHtml(rawBody);
 
 const cat = comunicado.categoria as Categoria | undefined;
 const portavoz = comunicado.portavoz as Portavoz | undefined;
@@ -55,14 +58,11 @@ const isAuthed = !!pressUser;
       '@type': 'NewsArticle',
       headline: title,
       description: subtitle || title,
-      datePublished: comunicado.fecha_publicacion,
+      datePublished: toIso8601Madrid(comunicado.fecha_publicacion),
       image: [imgUrl],
       isAccessibleForFree: 'true',
-      publisher: {
-        '@type': 'Organization',
-        name: 'Noche Madrid Press',
-        url: 'https://nochemadridpress.org'
-      }
+      author: authorJsonLd(portavoz?.nombre),
+      publisher: publisherJsonLd(),
     })}
   />
 
