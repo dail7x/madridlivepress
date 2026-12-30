@@ -4,6 +4,7 @@ import { directus, getAssetUrl } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { Comunicado, Categoria } from '@/lib/directus';
 import { filterVisibleCategories, scrubHiddenCategory } from '@/lib/categories';
+import { isPressNoteContent } from '@/lib/contentRoutes';
 import { SHOW_MEMBER_DIRECTORY } from '@/lib/features';
 import '@/styles/global.css';
 
@@ -31,6 +32,8 @@ try {
           'imagen_url_externa',
           'imagen_portada.*',
           'archivo_pdf.*',
+          'archivo_pdf.filename_download',
+          'categorias_adicionales.categorias_id',
           'tags',
           { categoria: ['id', 'nombre', 'slug', 'color'] },
           { portavoz: ['id', 'nombre', 'cargo'] },
@@ -51,7 +54,7 @@ try {
   console.error('Error loading /articulos:', e);
 }
 
-const articulos = allItems;
+const articulos = allItems.filter((item) => !isPressNoteContent(item));
 
 // Fallback high-res editorial images
 const DEFAULT_IMAGES = [
@@ -97,9 +100,9 @@ const allRemainingItems = articulos.slice(4);
       </div>
 
       <div class="w-full h-12 sm:h-16 lg:h-20 overflow-hidden flex items-end select-none pointer-events-none">
-        <span class="font-display font-black text-4xl sm:text-6xl lg:text-[6.5rem] tracking-tight leading-none text-wireframe block translate-y-2 sm:translate-y-4">
+        <h1 class="font-display font-black text-4xl sm:text-6xl lg:text-[6.5rem] tracking-tight leading-none text-wireframe block translate-y-2 sm:translate-y-4">
           ARTÍCULOS
-        </span>
+        </h1>
       </div>
 
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pt-2 pb-3 border-b border-zinc-200">

@@ -3,6 +3,7 @@ import Layout from '@/layouts/Layout.astro';
 import BlockRenderer from '@/components/blocks/BlockRenderer.astro';
 import BlockPressMentions from '@/components/blocks/BlockPressMentions.astro';
 import BlockFeaturedArticles from '@/components/blocks/BlockFeaturedArticles.astro';
+import PressPassPromo from '@/components/ui/PressPassPromo.astro';
 import { getPageBySlug, getAssetUrl } from '@/lib/directus';
 import type { PageBlockItem } from '@/lib/directus';
 
@@ -86,6 +87,9 @@ const blocksToRender = page?.bloques && page.bloques.length > 0 ? page.bloques :
 
 <Layout title={title} description={description} image={seoImage} lang="es">
   <BlockRenderer bloques={blocksToRender} lang="es" />
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <PressPassPromo lang="es" />
+  </div>
   <BlockFeaturedArticles lang="es" />
   <BlockPressMentions lang="es" limit={6} />
 </Layout>

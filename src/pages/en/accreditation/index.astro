@@ -1,6 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
+import PressPassPromo from '@/components/ui/PressPassPromo.astro';
 
 export const prerender = false;
 ---
@@ -18,7 +19,11 @@ export const prerender = false;
       updatedTime="RESPONSE IN < 24H"
     />
 
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <p class="font-sans text-sm sm:text-base text-zinc-700 leading-relaxed">
+        Accreditation desk for journalists, photojournalists, agencies and foreign correspondents covering nightlife and shows in Madrid. Noche Madrid is the association of nightlife business owners in the Community of Madrid.
+      </p>
+      <PressPassPromo lang="en" />
       <form class="border border-zinc-200 bg-paper p-6 sm:p-8 space-y-6 font-mono text-xs">
         <div class="space-y-2">
           <label class="block font-bold text-zinc-950 uppercase tracking-wider">Full Name *</label>

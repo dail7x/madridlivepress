@@ -3,6 +3,8 @@ import Layout from '@/layouts/Layout.astro';
 import { directus } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { Evento } from '@/lib/directus';
+import PressPassPromo from '@/components/ui/PressPassPromo.astro';
+import { isPastEventDate } from '@/lib/schema';
 
 export const prerender = false;
 
@@ -51,6 +53,10 @@ try {
           Punto único de acreditación para la cobertura de eventos y ruedas de prensa de Noche Madrid, asociación de empresarios del ocio nocturno de la Comunidad de Madrid.
         </p>
       </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <PressPassPromo lang="es" />
     </div>
 
     <!-- Form Section -->
@@ -163,7 +169,7 @@ try {
             <option value="">Acreditación General para Coberturas Temporada 2026</option>
             {eventos.map((e) => (
               <option value={e.id} selected={selectedEventoId === String(e.id)}>
-                {e.titulo}
+                {e.titulo}{isPastEventDate(e.fecha_evento) ? ' (finalizado)' : ''}
               </option>
             ))}
           </select>

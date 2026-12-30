@@ -46,7 +46,7 @@ const directZipUrl = block.archivo_zip ? getAssetUrl(block.archivo_zip) : null;
       </div>
 
       <a
-        href={`${prefix}/recursos-prensa`}
+        href={isEn ? '/en/press-kits' : '/press-kits'}
         class="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-zinc-800 hover:text-vermilion transition-colors group"
       >
         <span>{isEn ? 'View all media kits' : 'Ver todos los paquetes'}</span>

@@ -4,6 +4,7 @@ import { directus, getAssetUrl } from '@/lib/directus';
 import { readItems } from '@directus/sdk';
 import type { Comunicado, Categoria } from '@/lib/directus';
 import { filterVisibleCategories, scrubHiddenCategory } from '@/lib/categories';
+import { isPressNoteContent } from '@/lib/contentRoutes';
 import '@/styles/global.css';
 
 export const prerender = false;
@@ -33,6 +34,8 @@ try {
           'imagen_url_externa',
           'imagen_portada.*',
           'archivo_pdf.*',
+          'archivo_pdf.filename_download',
+          'categorias_adicionales.categorias_id',
           'tags',
           { categoria: ['id', 'nombre', 'nombre_en', 'slug', 'slug_en', 'color'] },
         ],
@@ -52,7 +55,7 @@ try {
   console.error('Error loading /en/articles:', e);
 }
 
-const articulos = allItems;
+const articulos = allItems.filter((item) => !isPressNoteContent(item));
 
 const DEFAULT_IMAGES = [
   'https://images.unsplash.com/photo-1514306191717-452ec28c7814?q=80&w=1200&auto=format&fit=crop',
@@ -92,9 +95,9 @@ const allRemainingItems = articulos.slice(4);
       </div>
 
       <div class="w-full h-12 sm:h-16 lg:h-20 overflow-hidden flex items-end select-none pointer-events-none">
-        <span class="font-display font-black text-4xl sm:text-6xl lg:text-[6.5rem] tracking-tight leading-none text-wireframe block translate-y-2 sm:translate-y-4">
+        <h1 class="font-display font-black text-4xl sm:text-6xl lg:text-[6.5rem] tracking-tight leading-none text-wireframe block translate-y-2 sm:translate-y-4">
           ARTICLES
-        </span>
+        </h1>
       </div>
 
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pt-2 pb-3 border-b border-zinc-200">
