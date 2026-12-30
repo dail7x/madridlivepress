@@ -205,6 +205,78 @@ export async function sendViaBrevoApi(params: {
   return res.json().catch(() => ({}));
 }
 
+/**
+ * Resend enforces strict <4% bounce and <0.08% spam limits.
+ * Only contacts explicitly marked as `valido` (excluding `riesgoso`, `rebote`, `invalido`, `baja`, or empty)
+ * are eligible to be sent through Resend as a fallback or opt-in campaign.
+ */
+export function isEligibleForResendFallback(contact: PressContactRecord): boolean {
+  const status = String(contact?.estado_verificacion || '').trim().toLowerCase();
+  return status === 'valido';
+}
+
+/**
+ * Sends a single email via Resend HTTP API (`POST https://api.resend.com/emails`).
+ * Used as primary for 100% opt-in transactional emails (OTP/Magic Link) and as a safe
+ * fallback for Brevo strictly on `valido` contacts.
+ */
+export async function sendViaResendApi(params: {
+  from: string;
+  replyTo?: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  headers?: Record<string, string>;
+  tags?: Array<{ name: string; value: string }>;
+  attachments?: Array<{ filename: string; content: Buffer; contentType: string }>;
+}): Promise<{ id?: string }> {
+  const apiKey = getEnv('RESEND_API_KEY');
+  if (!apiKey) {
+    throw new Error('RESEND_API_KEY no configurada.');
+  }
+
+  const payload: Record<string, any> = {
+    from: params.from,
+    to: [params.to],
+    subject: params.subject,
+    html: params.html,
+    text: params.text,
+  };
+
+  if (params.replyTo) {
+    payload.reply_to = params.replyTo;
+  }
+  if (params.headers && Object.keys(params.headers).length > 0) {
+    payload.headers = params.headers;
+  }
+  if (params.tags && params.tags.length > 0) {
+    payload.tags = params.tags;
+  }
+  if (params.attachments && params.attachments.length > 0) {
+    payload.attachments = params.attachments.map((att) => ({
+      filename: att.filename,
+      content: att.content.toString('base64'),
+    }));
+  }
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Resend API error (${res.status}): ${errText.slice(0, 300)}`);
+  }
+
+  return res.json().catch(() => ({}));
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
