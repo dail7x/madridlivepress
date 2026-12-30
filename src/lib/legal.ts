@@ -90,13 +90,6 @@ export const controller = {
     contact: 'https://nochemadrid.org/contacto/',
     home: 'https://nochemadrid.org/',
   },
-  pending: {
-    registry: '[PENDIENTE: número de inscripción en el Registro de Asociaciones]',
-    dpo: '[PENDIENTE: Delegado de Protección de Datos, si está designado]',
-    hosting: '[PENDIENTE: proveedor de alojamiento]',
-    retention: '[PENDIENTE: plazo de conservación de las solicitudes de acreditación]',
-    transfer: '[PENDIENTE: mecanismo contractual concreto de transferencia internacional, si se dispone de DPA firmado]',
-  },
 } as const;
 
 export function detectLegalLocale(pathname: string, lang?: string): LegalLocale {

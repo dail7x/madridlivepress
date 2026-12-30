@@ -50,13 +50,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
         {
           heading: '1. Titular del sitio',
           paragraphs: [
-            `Este sitio web, ${controller.pressSite}, es la sala de prensa digital de ${controller.shortName}, ${controller.legalName}. Noche Madrid es una asociación; no es una federación.`,
+            `Este sitio web, ${controller.pressSite}, es la sala de prensa digital de ${controller.shortName}, ${controller.legalName}.`,
             `Titular: ${controller.legalName} (${controller.shortName}).`,
             `CIF: ${controller.cif}.`,
             `Domicilio: ${controller.addressLegal}.`,
             `Correo: ${controller.email}. Correo de protección de datos publicado por la asociación: ${controller.privacyEmail}.`,
             `Teléfono: ${controller.phone}.`,
-            `Inscripción registral: ${controller.pending.registry}.`,
             SOURCE_NOTE_ES,
           ],
         },
@@ -82,7 +81,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           heading: '5. Responsabilidad',
           paragraphs: [
             'La asociación procura que la información publicada sea veraz y esté actualizada. No se responsabiliza de interrupciones técnicas ajenas ni de los contenidos de sitios de terceros enlazados.',
-            `Alojamiento: ${controller.pending.hosting}.`,
           ],
         },
         {
@@ -104,7 +102,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
             `Responsable: ${controller.legalName} (${controller.shortName}), asociación de empresarios del ocio nocturno de la Comunidad de Madrid.`,
             `CIF: ${controller.cif}. Domicilio: ${controller.addressLegal}.`,
             `Correo general: ${controller.email}. Correo para ejercer derechos: ${controller.privacyEmail}. Teléfono: ${controller.phone}.`,
-            `Delegado de Protección de Datos: ${controller.pending.dpo}.`,
             SOURCE_NOTE_ES,
           ],
         },
@@ -131,14 +128,14 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             'Los datos de la solicitud se almacenan en el gestor de contenidos Directus utilizado por Noche Madrid Press y pueden ser consultados por el personal autorizado de la asociación y de su gabinete de comunicación.',
             'Si aceptas las cookies correspondientes, Google (Analytics, Tag Manager y Ads) y Microsoft (Clarity) actúan como destinatarios o encargados según sus propias condiciones.',
-            `Transferencias internacionales: ${controller.pending.transfer}. Google y Microsoft pueden tratar datos fuera del Espacio Económico Europeo.`,
+            'Google y Microsoft pueden tratar datos fuera del Espacio Económico Europeo.',
             'No vendemos datos personales.',
           ],
         },
         {
           heading: '5. Conservación',
           paragraphs: [
-            `Las solicitudes de acreditación se conservan ${controller.pending.retention}.`,
+            'Las solicitudes de acreditación se conservan durante 1 año.',
             'La elección de cookies se conserva hasta 6 meses o hasta que la cambies. Los identificadores de clic se conservan en el almacenamiento de sesión del navegador durante la visita.',
           ],
         },
@@ -207,13 +204,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
         {
           heading: '1. Site owner',
           paragraphs: [
-            `This website, ${controller.pressSite}, is the digital press room of ${controller.shortName}, ${controller.legalName}. Noche Madrid is an association; it is not a federation.`,
+            `This website, ${controller.pressSite}, is the digital press room of ${controller.shortName}, ${controller.legalName}.`,
             `Owner: ${controller.legalName} (${controller.shortName}).`,
             `Tax ID (CIF): ${controller.cif}.`,
             `Registered address: ${controller.addressLegal}.`,
             `Email: ${controller.email}. Data-protection email published by the association: ${controller.privacyEmail}.`,
             `Phone: ${controller.phone}.`,
-            `Registry number: ${controller.pending.registry}.`,
             `Legal name, tax ID, address and emails are taken from ${controller.sources.legal}, ${controller.sources.contact} and ${controller.sources.home}.`,
           ],
         },
@@ -239,7 +235,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           heading: '5. Liability',
           paragraphs: [
             'The association aims to keep published information accurate. It is not liable for third-party outages or third-party sites.',
-            `Hosting provider: ${controller.pending.hosting}.`,
           ],
         },
         {
@@ -261,7 +256,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
             `Controller: ${controller.legalName} (${controller.shortName}), the association of nightlife business owners in the Community of Madrid.`,
             `Tax ID (CIF): ${controller.cif}. Address: ${controller.addressLegal}.`,
             `General email: ${controller.email}. Email for data-subject rights: ${controller.privacyEmail}. Phone: ${controller.phone}.`,
-            `Data Protection Officer: ${controller.pending.dpo}.`,
             `Source: ${controller.sources.legal}.`,
           ],
         },
@@ -288,14 +282,14 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             'Request data are stored in the Directus content manager used by Noche Madrid Press and may be accessed by authorised staff of the association and its communications office.',
             'If you accept the relevant cookies, Google (Analytics, Tag Manager and Ads) and Microsoft (Clarity) receive data under their own terms.',
-            `International transfers: ${controller.pending.transfer}. Google and Microsoft may process data outside the European Economic Area.`,
+            'Google and Microsoft may process data outside the European Economic Area.',
             'We do not sell personal data.',
           ],
         },
         {
           heading: '5. Retention',
           paragraphs: [
-            `Accreditation requests are kept for ${controller.pending.retention}.`,
+            'Accreditation requests are kept for 1 year.',
             'Your cookie choice is kept for up to 6 months or until you change it. Click identifiers stay in the browser session storage for the visit.',
           ],
         },
@@ -364,13 +358,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
         {
           heading: '1. Titolare del sito',
           paragraphs: [
-            `Questo sito, ${controller.pressSite}, è la sala stampa digitale di ${controller.shortName}, ${controller.legalName}. Noche Madrid è un’associazione; non è una federazione.`,
+            `Questo sito, ${controller.pressSite}, è la sala stampa digitale di ${controller.shortName}, ${controller.legalName}.`,
             `Titolare: ${controller.legalName} (${controller.shortName}).`,
             `CIF: ${controller.cif}.`,
             `Sede: ${controller.addressLegal}.`,
             `Email: ${controller.email}. Email per la protezione dei dati pubblicata dall’associazione: ${controller.privacyEmail}.`,
             `Telefono: ${controller.phone}.`,
-            `Numero di iscrizione al registro: ${controller.pending.registry}.`,
             `Ragione sociale, CIF, sede ed email tratti da ${controller.sources.legal}, ${controller.sources.contact} e ${controller.sources.home}.`,
           ],
         },
@@ -396,7 +389,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           heading: '5. Responsabilità',
           paragraphs: [
             'L’associazione cura l’accuratezza delle informazioni pubblicate e non risponde di disservizi di terzi.',
-            `Hosting: ${controller.pending.hosting}.`,
           ],
         },
         {
@@ -415,7 +407,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             `Titolare: ${controller.legalName} (${controller.shortName}). CIF: ${controller.cif}. Sede: ${controller.addressLegal}.`,
             `Email: ${controller.email}. Email per i diritti: ${controller.privacyEmail}. Telefono: ${controller.phone}.`,
-            `Responsabile della protezione dei dati: ${controller.pending.dpo}.`,
             `Fonte: ${controller.sources.legal}.`,
           ],
         },
@@ -441,12 +432,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             'I dati sono conservati in Directus e possono essere consultati dal personale autorizzato dell’associazione.',
             'Se accetti i cookie, Google e Microsoft ricevono dati secondo le proprie condizioni.',
-            `Trasferimenti extra SEE: ${controller.pending.transfer}.`,
+            'Google e Microsoft possono trattare dati al di fuori dello Spazio economico europeo.',
           ],
         },
         {
           heading: '5. Conservazione',
-          paragraphs: [`Le richieste di accredito sono conservate per ${controller.pending.retention}.`],
+          paragraphs: ['Le richieste di accredito sono conservate per 1 anno.'],
         },
         {
           heading: '6. Diritti',
@@ -508,13 +499,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
         {
           heading: '1. Titulaire du site',
           paragraphs: [
-            `Ce site, ${controller.pressSite}, est la salle de presse numérique de ${controller.shortName}, ${controller.legalName}. Noche Madrid est une association ; ce n’est pas une fédération.`,
+            `Ce site, ${controller.pressSite}, est la salle de presse numérique de ${controller.shortName}, ${controller.legalName}.`,
             `Titulaire : ${controller.legalName} (${controller.shortName}).`,
             `CIF : ${controller.cif}.`,
             `Siège : ${controller.addressLegal}.`,
             `E-mail : ${controller.email}. E-mail protection des données publié par l’association : ${controller.privacyEmail}.`,
             `Téléphone : ${controller.phone}.`,
-            `Numéro d’inscription au registre : ${controller.pending.registry}.`,
             `Raison sociale, CIF, siège et e-mails issus de ${controller.sources.legal}, ${controller.sources.contact} et ${controller.sources.home}.`,
           ],
         },
@@ -538,7 +528,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           heading: '5. Responsabilité',
           paragraphs: [
             'L’association veille à l’exactitude des informations publiées et n’est pas responsable des sites tiers.',
-            `Hébergement : ${controller.pending.hosting}.`,
           ],
         },
         {
@@ -557,7 +546,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             `Responsable : ${controller.legalName} (${controller.shortName}). CIF : ${controller.cif}. Siège : ${controller.addressLegal}.`,
             `E-mail : ${controller.email}. E-mail pour exercer vos droits : ${controller.privacyEmail}. Téléphone : ${controller.phone}.`,
-            `Délégué à la protection des données : ${controller.pending.dpo}.`,
             `Source : ${controller.sources.legal}.`,
           ],
         },
@@ -583,12 +571,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             'Les données sont stockées dans Directus et accessibles au personnel autorisé de l’association.',
             'Si vous acceptez les cookies, Google et Microsoft reçoivent des données selon leurs conditions.',
-            `Transferts hors EEE : ${controller.pending.transfer}.`,
+            'Google et Microsoft peuvent traiter des données en dehors de l’Espace économique européen.',
           ],
         },
         {
           heading: '5. Conservation',
-          paragraphs: [`Les demandes d’accréditation sont conservées ${controller.pending.retention}.`],
+          paragraphs: ['Les demandes d’accréditation sont conservées pendant 1 an.'],
         },
         {
           heading: '6. Droits',
@@ -650,13 +638,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
         {
           heading: '1. Anbieter',
           paragraphs: [
-            `Diese Website, ${controller.pressSite}, ist die digitale Pressestelle von ${controller.shortName}, ${controller.legalName}. Noche Madrid ist ein Verein; sie ist keine Föderation.`,
+            `Diese Website, ${controller.pressSite}, ist die digitale Pressestelle von ${controller.shortName}, ${controller.legalName}.`,
             `Anbieter: ${controller.legalName} (${controller.shortName}).`,
             `CIF: ${controller.cif}.`,
             `Anschrift: ${controller.addressLegal}.`,
             `E-Mail: ${controller.email}. Vom Verein veröffentlichte Datenschutz-E-Mail: ${controller.privacyEmail}.`,
             `Telefon: ${controller.phone}.`,
-            `Registernummer: ${controller.pending.registry}.`,
             `Name, CIF, Anschrift und E-Mails stammen von ${controller.sources.legal}, ${controller.sources.contact} und ${controller.sources.home}.`,
           ],
         },
@@ -680,7 +667,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           heading: '5. Haftung',
           paragraphs: [
             'Der Verein bemüht sich um zutreffende Informationen und haftet nicht für Websites Dritter.',
-            `Hosting: ${controller.pending.hosting}.`,
           ],
         },
         {
@@ -699,7 +685,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             `Verantwortlicher: ${controller.legalName} (${controller.shortName}). CIF: ${controller.cif}. Anschrift: ${controller.addressLegal}.`,
             `E-Mail: ${controller.email}. E-Mail für Betroffenenrechte: ${controller.privacyEmail}. Telefon: ${controller.phone}.`,
-            `Datenschutzbeauftragter: ${controller.pending.dpo}.`,
             `Quelle: ${controller.sources.legal}.`,
           ],
         },
@@ -725,12 +710,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             'Die Daten werden in Directus gespeichert und können von befugtem Personal des Vereins eingesehen werden.',
             'Wenn Sie Cookies akzeptieren, erhalten Google und Microsoft Daten nach ihren eigenen Bedingungen.',
-            `Übermittlungen außerhalb des EWR: ${controller.pending.transfer}.`,
+            'Google und Microsoft können Daten außerhalb des Europäischen Wirtschaftsraums verarbeiten.',
           ],
         },
         {
           heading: '5. Speicherdauer',
-          paragraphs: [`Akkreditierungsanträge werden ${controller.pending.retention} gespeichert.`],
+          paragraphs: ['Akkreditierungsanträge werden 1 Jahr lang gespeichert.'],
         },
         {
           heading: '6. Rechte',
@@ -792,13 +777,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
         {
           heading: '1. Titular do site',
           paragraphs: [
-            `Este site, ${controller.pressSite}, é a sala de imprensa digital de ${controller.shortName}, ${controller.legalName}. A Noche Madrid é uma associação; não é uma federação.`,
+            `Este site, ${controller.pressSite}, é a sala de imprensa digital de ${controller.shortName}, ${controller.legalName}.`,
             `Titular: ${controller.legalName} (${controller.shortName}).`,
             `CIF: ${controller.cif}.`,
             `Endereço: ${controller.addressLegal}.`,
             `E-mail: ${controller.email}. E-mail de proteção de dados publicado pela associação: ${controller.privacyEmail}.`,
             `Telefone: ${controller.phone}.`,
-            `Número de registro: ${controller.pending.registry}.`,
             `Razão social, CIF, endereço e e-mails obtidos de ${controller.sources.legal}, ${controller.sources.contact} e ${controller.sources.home}.`,
           ],
         },
@@ -822,7 +806,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           heading: '5. Responsabilidade',
           paragraphs: [
             'A associação procura manter a informação publicada correta e não se responsabiliza por sites de terceiros.',
-            `Hospedagem: ${controller.pending.hosting}.`,
           ],
         },
         {
@@ -841,7 +824,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             `Controlador: ${controller.legalName} (${controller.shortName}). CIF: ${controller.cif}. Endereço: ${controller.addressLegal}.`,
             `E-mail: ${controller.email}. E-mail para exercer direitos: ${controller.privacyEmail}. Telefone: ${controller.phone}.`,
-            `Encarregado de proteção de dados: ${controller.pending.dpo}.`,
             `Fonte: ${controller.sources.legal}.`,
           ],
         },
@@ -867,12 +849,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             'Os dados ficam armazenados no Directus e podem ser consultados pela equipe autorizada da associação.',
             'Se você aceitar os cookies, Google e Microsoft recebem dados segundo suas próprias condições.',
-            `Transferências internacionais: ${controller.pending.transfer}.`,
+            'Google e Microsoft podem tratar dados fora do Espaço Econômico Europeu.',
           ],
         },
         {
           heading: '5. Conservação',
-          paragraphs: [`Os pedidos de credenciamento são conservados ${controller.pending.retention}.`],
+          paragraphs: ['Os pedidos de credenciamento são conservados por 1 ano.'],
         },
         {
           heading: '6. Direitos',
@@ -934,13 +916,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
         {
           heading: '1. Titular do sítio',
           paragraphs: [
-            `Este sítio, ${controller.pressSite}, é a sala de imprensa digital de ${controller.shortName}, ${controller.legalName}. A Noche Madrid é uma associação; não é uma federação.`,
+            `Este sítio, ${controller.pressSite}, é a sala de imprensa digital de ${controller.shortName}, ${controller.legalName}.`,
             `Titular: ${controller.legalName} (${controller.shortName}).`,
             `CIF: ${controller.cif}.`,
             `Morada: ${controller.addressLegal}.`,
             `E-mail: ${controller.email}. E-mail de proteção de dados publicado pela associação: ${controller.privacyEmail}.`,
             `Telefone: ${controller.phone}.`,
-            `Número de registo: ${controller.pending.registry}.`,
             `Denominação, CIF, morada e e-mails obtidos de ${controller.sources.legal}, ${controller.sources.contact} e ${controller.sources.home}.`,
           ],
         },
@@ -964,7 +945,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           heading: '5. Responsabilidade',
           paragraphs: [
             'A associação procura manter a informação publicada correta e não se responsabiliza por sítios de terceiros.',
-            `Alojamento: ${controller.pending.hosting}.`,
           ],
         },
         {
@@ -983,7 +963,6 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             `Responsável: ${controller.legalName} (${controller.shortName}). CIF: ${controller.cif}. Morada: ${controller.addressLegal}.`,
             `E-mail: ${controller.email}. E-mail para exercer direitos: ${controller.privacyEmail}. Telefone: ${controller.phone}.`,
-            `Encarregado da proteção de dados: ${controller.pending.dpo}.`,
             `Fonte: ${controller.sources.legal}.`,
           ],
         },
@@ -1009,12 +988,12 @@ export const LEGAL_DOCUMENTS: Record<LegalLocale, Record<LegalDocId, LegalDocume
           paragraphs: [
             'Os dados ficam armazenados no Directus e podem ser consultados pela equipa autorizada da associação.',
             'Se aceitar os cookies, a Google e a Microsoft recebem dados segundo as respetivas condições.',
-            `Transferências internacionais: ${controller.pending.transfer}.`,
+            'A Google e a Microsoft podem tratar dados fora do Espaço Económico Europeu.',
           ],
         },
         {
           heading: '5. Conservação',
-          paragraphs: [`Os pedidos de acreditação são conservados ${controller.pending.retention}.`],
+          paragraphs: ['Os pedidos de acreditação são conservados durante 1 ano.'],
         },
         {
           heading: '6. Direitos',
