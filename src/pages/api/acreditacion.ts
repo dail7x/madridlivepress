@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { directus } from '@/lib/directus';
 import { createItem } from '@directus/sdk';
+import { formatClickIds, readClickIds } from '@/lib/clickIds';
 
 export const prerender = false;
 
@@ -10,6 +11,29 @@ function isValidHttpUrl(value: string): boolean {
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;
+  }
+}
+
+function isTruthyConsent(value: unknown): boolean {
+  return value === true || value === 'true' || value === 'on' || value === 1 || value === '1';
+}
+
+async function createSolicitud(item: Record<string, unknown>, clickIds: ReturnType<typeof readClickIds>) {
+  const withClickFields = {
+    ...item,
+    ...(clickIds.gclid ? { gclid: clickIds.gclid } : {}),
+    ...(clickIds.gbraid ? { gbraid: clickIds.gbraid } : {}),
+    ...(clickIds.wbraid ? { wbraid: clickIds.wbraid } : {}),
+  };
+
+  try {
+    await directus.request(createItem('solicitudes_acreditacion' as any, withClickFields as any));
+  } catch (error) {
+    // Directus rejects unknown fields until gclid/gbraid/wbraid exist.
+    // Keep the request working and retain the click ids in observaciones.
+    await directus.request(createItem('solicitudes_acreditacion' as any, item as any));
+    console.warn('solicitudes_acreditacion saved without dedicated click-id fields');
+    void error;
   }
 }
 
@@ -34,6 +58,7 @@ export const POST: APIRoute = async ({ request }) => {
       utm_content,
       utm_term,
       require_url,
+      consentimiento_privacidad,
     } = body || {};
 
     const cleanMedio = typeof medio === 'string' ? medio.trim() : '';
@@ -42,10 +67,21 @@ export const POST: APIRoute = async ({ request }) => {
     const cleanUrlMedio = typeof url_medio === 'string' ? url_medio.trim() : '';
     const cleanCargo = typeof cargo === 'string' ? cargo.trim() : '';
     const cleanLocale = typeof locale === 'string' ? locale.trim() : '';
+    const clickIds = readClickIds(body || {});
 
     if (!cleanMedio || !cleanNombre || !cleanEmail) {
       return new Response(
         JSON.stringify({ success: false, message: 'Faltan campos obligatorios para procesar la acreditación.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!isTruthyConsent(consentimiento_privacidad)) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: 'Debes aceptar la política de privacidad para enviar la solicitud.',
+        }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -68,11 +104,15 @@ export const POST: APIRoute = async ({ request }) => {
       utm_term ? `term=${String(utm_term).trim()}` : '',
     ].filter(Boolean);
 
+    const clickIdLine = formatClickIds(clickIds);
+
     const metaLines: string[] = [];
     if (cleanUrlMedio) metaLines.push(`URL Medio/Perfil: ${cleanUrlMedio}`);
     if (cleanCargo) metaLines.push(`Cargo: ${cleanCargo}`);
     if (cleanLocale) metaLines.push(`Locale: ${cleanLocale}`);
     if (utmParts.length > 0) metaLines.push(`UTMs: ${utmParts.join(' | ')}`);
+    if (clickIdLine) metaLines.push(`Click IDs: ${clickIdLine}`);
+    metaLines.push('Privacidad: aceptada');
 
     const baseObservaciones = typeof observaciones === 'string' ? observaciones.trim() : '';
     const enrichedObservaciones = [
@@ -82,8 +122,8 @@ export const POST: APIRoute = async ({ request }) => {
       .filter(Boolean)
       .join('\n\n');
 
-    await directus.request(
-      createItem('solicitudes_acreditacion' as any, {
+    await createSolicitud(
+      {
         medio: cleanMedio,
         periodista_nombre: cleanNombre,
         periodista_email: cleanEmail,
@@ -93,7 +133,8 @@ export const POST: APIRoute = async ({ request }) => {
         evento: evento ? Number(evento) : null,
         observaciones: enrichedObservaciones,
         estado: 'pendiente',
-      })
+      },
+      clickIds
     );
 
     return new Response(

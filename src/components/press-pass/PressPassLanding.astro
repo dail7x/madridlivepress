@@ -1,5 +1,6 @@
 ---
 import type { PressPassLocaleConfig } from '@/data/pressPassLocales';
+import { formLegalCopy, pressPassLocaleToLegal } from '@/data/formLegalCopy';
 
 interface Props {
   config: PressPassLocaleConfig;
@@ -8,6 +9,7 @@ interface Props {
 const { config } = Astro.props;
 const { hero, passCard, benefitsSection, qualificationSection, formSection } = config;
 const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
+const legalCopy = formLegalCopy(pressPassLocaleToLegal(config.locale));
 ---
 
 <div class="w-full bg-paper text-ink" data-press-pass-root data-locale={config.locale}>
@@ -396,6 +398,7 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
           data-error-generic={formSection.genericError}
           data-submit-label={formSection.submitLabel}
           data-submitting-label={formSection.submittingLabel}
+          data-error-privacy={legalCopy.checkboxError}
         >
           <!-- Inline Error Banner -->
           <div
@@ -533,6 +536,23 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
           </div>
 
           <div class="pt-2 flex flex-col gap-4">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input
+                id="pp_privacy"
+                name="consentimiento_privacidad"
+                type="checkbox"
+                required
+                class="mt-1 h-4 w-4 border-zinc-400 text-zinc-950 focus:ring-zinc-950"
+              />
+              <span class="font-sans text-xs text-zinc-600 leading-relaxed">
+                {legalCopy.checkboxLabel}
+                {' '}
+                <a href={legalCopy.privacyHref} class="underline text-zinc-950 hover:text-vermilion" target="_blank" rel="noopener noreferrer">
+                  {legalCopy.privacyLinkLabel}
+                </a>
+              </span>
+            </label>
+
             <button
               id="pressPassSubmit"
               type="submit"
@@ -544,6 +564,8 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
 
             <p class="font-mono text-[10px] text-zinc-500 leading-relaxed">
               {formSection.privacyNote}
+              {' '}
+              <a href={legalCopy.privacyHref} class="underline hover:text-vermilion">{legalCopy.privacyLinkLabel}</a>
             </p>
           </div>
         </form>
@@ -615,6 +637,7 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
     const errorGenericMsg = form.getAttribute('data-error-generic') || 'Error al enviar la solicitud.';
     const submitLabel = form.getAttribute('data-submit-label') || 'Solicitar Pase';
     const submittingLabel = form.getAttribute('data-submitting-label') || 'Enviando...';
+    const errorPrivacyMsg = form.getAttribute('data-error-privacy') || 'Debes aceptar la política de privacidad para enviar la solicitud.';
 
     function pushTrackingEvent(eventName, dataLayerExtra, gtagExtra) {
       window.dataLayer = window.dataLayer || [];
@@ -718,12 +741,27 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
       };
     }
 
+    function getClickIds() {
+      let stored = window.__nmpClickIds || {};
+      try {
+        stored = Object.assign({}, JSON.parse(sessionStorage.getItem('nmp_click_ids') || '{}'), stored);
+      } catch (e) {}
+      const params = new URLSearchParams(window.location.search);
+      return {
+        gclid: params.get('gclid') || stored.gclid || '',
+        gbraid: params.get('gbraid') || stored.gbraid || '',
+        wbraid: params.get('wbraid') || stored.wbraid || '',
+      };
+    }
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearError();
 
       const fd = new FormData(form);
       const utms = getUtmParams();
+      const clickIds = getClickIds();
+      const privacyAccepted = fd.get('consentimiento_privacidad') === 'on';
 
       const payload = {
         periodista_nombre: String(fd.get('periodista_nombre') || '').trim(),
@@ -736,7 +774,9 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
         observaciones: String(fd.get('observaciones') || '').trim(),
         require_url: true,
         locale: configLocale,
+        consentimiento_privacidad: privacyAccepted,
         ...utms,
+        ...clickIds,
       };
 
       if (!payload.periodista_nombre || !payload.periodista_email || !payload.medio || !payload.tipo_medio || !payload.pais) {
@@ -746,6 +786,11 @@ const wireframeTitle = config.wireframeTitle || 'PASE DE PRENSA';
 
       if (!payload.url_medio || !isValidHttpUrl(payload.url_medio)) {
         showError(errorUrlMsg, 'url_invalida');
+        return;
+      }
+
+      if (!privacyAccepted) {
+        showError(errorPrivacyMsg, 'privacidad');
         return;
       }
 

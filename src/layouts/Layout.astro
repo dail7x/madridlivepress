@@ -2,6 +2,7 @@
 import Header from '@/components/ui/Header.astro';
 import Footer from '@/components/ui/Footer.astro';
 import DirectusLivePreview from '@/components/ui/DirectusLivePreview.astro';
+import CookieConsent from '@/components/consent/CookieConsent.astro';
 import { SHOW_MEMBER_DIRECTORY } from '@/lib/features';
 import { chromeCopy, chromeLang } from '@/lib/chromeI18n';
 import {
@@ -28,6 +29,8 @@ interface Props {
   tags?: string[];
   alternateUrlEs?: string;
   alternateUrlEn?: string;
+  htmlLang?: string;
+  hreflangLinks?: Array<{ hreflang: string; href: string }>;
 }
 
 const {
@@ -43,6 +46,8 @@ const {
   tags = [],
   alternateUrlEs,
   alternateUrlEn,
+  htmlLang,
+  hreflangLinks,
 } = Astro.props;
 
 // Determine absolute base URL for social crawlers (WhatsApp, Twitter, LinkedIn, Facebook require absolute URLs)
@@ -214,7 +219,7 @@ const organizationSchema = {
 ---
 
 <!doctype html>
-<html lang={lang} class="bg-paper text-ink">
+<html lang={htmlLang || lang} class="bg-paper text-ink">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
@@ -238,6 +243,10 @@ const organizationSchema = {
         ))}
         <link rel="alternate" hreflang="x-default" href={new URL(PRESS_PASS_X_DEFAULT, siteBase).toString()} />
       </>
+    ) : hreflangLinks && hreflangLinks.length > 0 ? (
+      hreflangLinks.map((link) => (
+        <link rel="alternate" hreflang={link.hreflang} href={new URL(link.href, siteBase).toString()} />
+      ))
     ) : (
       <>
         <link rel="alternate" hreflang="es" href={new URL(targetPathEs, siteBase).toString()} />
@@ -301,84 +310,130 @@ const organizationSchema = {
     <!-- Global Entity & AEO/GEO Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
 
-    <!-- Google Tag Manager & Google Ads Tag -->
-    {gtmId && (
-      <>
-        <script async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}></script>
-        <script is:inline>
-          window.dataLayer = window.dataLayer || [];
-          function gtag() { window.dataLayer.push(arguments); }
-          window.gtag = window.gtag || gtag;
-          if (!window.__mlpGtmLoaded) {
-            window.__mlpGtmLoaded = true;
-            window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-            gtag('js', new Date());
-          }
-        </script>
-      </>
-    )}
+    <!-- Consent Mode v2 defaults must run before GTM / gtag -->
+    <script is:inline define:vars={{ gaMeasurementId, gtmId, clarityId }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = window.gtag || gtag;
 
-    <!-- Google Analytics 4 (View Transitions compatible) -->
-    {gaMeasurementId && (
-      <>
-        <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}></script>
-        <script is:inline define:vars={{ gaMeasurementId }}>
-          window.dataLayer = window.dataLayer || [];
-          function gtag() { window.dataLayer.push(arguments); }
-          window.gtag = window.gtag || gtag;
-          gtag('js', new Date());
-          gtag('config', gaMeasurementId, { send_page_view: false });
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        functionality_storage: 'denied',
+        personalization_storage: 'denied',
+        security_storage: 'granted',
+        wait_for_update: 500,
+      });
+      gtag('set', 'ads_data_redaction', true);
+      gtag('set', 'url_passthrough', true);
 
-          if (!window.__mlpGaBound) {
-            window.__mlpGaBound = true;
-            document.addEventListener('astro:page-load', () => {
-              window.gtag?.('event', 'page_view', {
-                page_location: window.location.href,
-                page_path: window.location.pathname + window.location.search,
-                page_title: document.title,
-              });
-            });
-            document.addEventListener('click', (e) => {
-              const anchor = e.target?.closest?.('a');
-              const href = anchor?.getAttribute?.('href') || '';
-              if (href && (href.includes('.zip') || href.includes('.pdf') || href.includes('/api/media/'))) {
-                window.gtag?.('event', 'file_download', {
-                  link_url: href,
-                  link_text: (anchor.textContent || '').trim().slice(0, 80),
-                });
-              }
-            });
-          }
-        </script>
-      </>
-    )}
+      function readStoredConsent() {
+        try {
+          var match = document.cookie.match(/(?:^|; )nmp_consent=([^;]+)/);
+          if (!match) return null;
+          return JSON.parse(decodeURIComponent(match[1]));
+        } catch (e) {
+          return null;
+        }
+      }
 
-    <!-- Microsoft Clarity -->
-    {clarityId && (
-      <script is:inline define:vars={{ clarityId }}>
+      function loadClarity() {
+        if (!clarityId || window.__nmpClarityLoaded) return;
+        window.__nmpClarityLoaded = true;
         (function(c,l,a,r,i,t,y){
           c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+          t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;
           y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", clarityId);
-      </script>
-    )}
+        })(window, document, 'clarity', 'script', clarityId);
+      }
+
+      window.__nmpApplyConsent = function(state) {
+        var analytics = !!(state && state.analytics);
+        var ads = !!(state && state.ads);
+        gtag('consent', 'update', {
+          analytics_storage: analytics ? 'granted' : 'denied',
+          ad_storage: ads ? 'granted' : 'denied',
+          ad_user_data: ads ? 'granted' : 'denied',
+          ad_personalization: ads ? 'granted' : 'denied',
+          functionality_storage: 'denied',
+          personalization_storage: 'denied',
+          security_storage: 'granted',
+        });
+        try {
+          document.cookie = 'nmp_consent=' + encodeURIComponent(JSON.stringify({ analytics: analytics, ads: ads })) + ';path=/;max-age=15552000;SameSite=Lax';
+        } catch (e) {}
+        if (analytics) loadClarity();
+      };
+
+      var storedConsent = readStoredConsent();
+      if (storedConsent) {
+        window.__nmpApplyConsent(storedConsent);
+      }
+
+      (function captureClickIds() {
+        try {
+          var keys = ['gclid', 'gbraid', 'wbraid'];
+          var params = new URLSearchParams(window.location.search);
+          var stored = {};
+          try { stored = JSON.parse(sessionStorage.getItem('nmp_click_ids') || '{}') || {}; } catch (e) { stored = {}; }
+          keys.forEach(function(key) {
+            var value = params.get(key);
+            if (value) stored[key] = value;
+          });
+          sessionStorage.setItem('nmp_click_ids', JSON.stringify(stored));
+          window.__nmpClickIds = stored;
+        } catch (e) {}
+      })();
+
+      if (gtmId && !window.__mlpGtmLoaded) {
+        window.__mlpGtmLoaded = true;
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var gtmScript = document.createElement('script');
+        gtmScript.async = true;
+        gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=' + gtmId;
+        document.head.appendChild(gtmScript);
+      }
+
+      if (gaMeasurementId) {
+        if (!window.__mlpGaScriptLoaded) {
+          window.__mlpGaScriptLoaded = true;
+          var gaScript = document.createElement('script');
+          gaScript.async = true;
+          gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=' + gaMeasurementId;
+          document.head.appendChild(gaScript);
+        }
+        gtag('js', new Date());
+        gtag('config', gaMeasurementId, { send_page_view: false });
+
+        if (!window.__mlpGaBound) {
+          window.__mlpGaBound = true;
+          document.addEventListener('astro:page-load', function() {
+            window.gtag?.('event', 'page_view', {
+              page_location: window.location.href,
+              page_path: window.location.pathname + window.location.search,
+              page_title: document.title,
+            });
+          });
+          document.addEventListener('click', function(e) {
+            var anchor = e.target && e.target.closest ? e.target.closest('a') : null;
+            var href = anchor && anchor.getAttribute ? (anchor.getAttribute('href') || '') : '';
+            if (href && (href.includes('.zip') || href.includes('.pdf') || href.includes('/api/media/'))) {
+              window.gtag?.('event', 'file_download', {
+                link_url: href,
+                link_text: (anchor.textContent || '').trim().slice(0, 80),
+              });
+            }
+          });
+        }
+      }
+    </script>
 
     <!-- Astro View Transitions for Instant App-Like Navigation -->
     <ClientRouter />
   </head>
   <body class="bg-paper text-ink antialiased min-h-screen selection:bg-vermilion selection:text-white flex flex-col">
-    {gtmId && (
-      <!-- Google Tag Manager (noscript) -->
-      <noscript>
-        <iframe
-          src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
-          height="0"
-          width="0"
-          style="display:none;visibility:hidden"
-        ></iframe>
-      </noscript>
-    )}
     <!-- Directus Live Preview & Visual Editing Controller -->
     <DirectusLivePreview />
 
@@ -461,6 +516,7 @@ const organizationSchema = {
 
         <!-- Minimalist Editorial Footer -->
         <Footer lang={uiLang} />
+        <CookieConsent lang={lang} />
       </div>
     </div>
 
