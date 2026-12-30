@@ -1,8 +1,11 @@
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 
 const DIRECTUS_URL = (process.env.DIRECTUS_URL || 'https://mlpdirectus.116.203.118.1.sslip.io').replace(/\/$/, '');
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN || 'mlp_secret_directus_token_2026';
 const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://nochemadridpress.com').replace(/\/$/, '');
+
+const EXCLUDED_CONTACT_STATUSES = new Set(['baja', 'rebote', 'rebotado', 'invalido', 'unsubscribed', 'bounced']);
 
 export interface PressContactRecord {
   id?: number;
@@ -12,6 +15,7 @@ export interface PressContactRecord {
   email?: string;
   pais_mercado?: string;
   tipo_medio?: string;
+  estado_verificacion?: string;
 }
 
 export interface EmailTemplateRecord {
@@ -34,6 +38,8 @@ export interface PressCampaignRecord {
   adjuntar_pdf?: boolean;
   asunto_personalizado?: string;
   email_prueba?: string;
+  total_enviados?: number;
+  total_fallidos?: number;
   comunicado?: any;
   plantilla?: any;
   listas?: Array<{ listas_prensa_id?: any }>;
@@ -42,6 +48,43 @@ export interface PressCampaignRecord {
 
 function getEnv(key: string): string {
   return (process.env[key] ?? (import.meta as any).env?.[key] ?? '').toString().trim();
+}
+
+function getUnsubscribeSecret(): string {
+  return getEnv('UNSUBSCRIBE_SECRET') || getEnv('API_SHARED_SECRET') || DIRECTUS_TOKEN;
+}
+
+/**
+ * Generates an HMAC-SHA256 token proving an unsubscribe request came from a real campaign email.
+ */
+export function createUnsubscribeToken(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  return crypto
+    .createHmac('sha256', getUnsubscribeSecret())
+    .update(`unsubscribe:${normalized}`)
+    .digest('hex')
+    .slice(0, 32);
+}
+
+/**
+ * Constant-time verification of an unsubscribe token.
+ */
+export function verifyUnsubscribeToken(email: string, token: string): boolean {
+  if (!email || !token) return false;
+  const expected = createUnsubscribeToken(email);
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(token.trim(), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Builds the signed 1-click unsubscribe URL for a recipient email address.
+ */
+export function buildUnsubscribeUrl(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  const token = createUnsubscribeToken(normalized);
+  return `${PUBLIC_SITE_URL}/api/press-campaigns/unsubscribe?email=${encodeURIComponent(normalized)}&token=${encodeURIComponent(token)}`;
 }
 
 function directusHeaders(): Record<string, string> {
@@ -90,6 +133,74 @@ export function getCampaignSmtpTransporter() {
   });
 }
 
+function parseFromHeader(raw: string): { name?: string; email: string } {
+  const match = raw.match(/^(?:"?([^"<]+)"?\s*)?<([^>]+)>$/);
+  if (match) {
+    return { name: match[1]?.trim() || undefined, email: match[2].trim() };
+  }
+  return { email: raw.trim() };
+}
+
+/**
+ * Sends a single press email via Brevo HTTP API (`POST https://api.brevo.com/v3/smtp/email`).
+ * Supports RFC 8058 One-Click `List-Unsubscribe`, `Reply-To`, and optional attachments.
+ */
+export async function sendViaBrevoApi(params: {
+  from: string;
+  replyTo?: string;
+  to: string;
+  toName?: string;
+  subject: string;
+  html: string;
+  text: string;
+  headers?: Record<string, string>;
+  attachments?: Array<{ filename: string; content: Buffer; contentType: string }>;
+}): Promise<{ messageId?: string }> {
+  const apiKey = getEnv('BREVO_API_KEY');
+  if (!apiKey) {
+    throw new Error('BREVO_API_KEY no configurada.');
+  }
+
+  const sender = parseFromHeader(params.from);
+  const payload: Record<string, any> = {
+    sender,
+    to: [{ email: params.to, ...(params.toName ? { name: params.toName } : {}) }],
+    subject: params.subject,
+    htmlContent: params.html,
+    textContent: params.text,
+  };
+
+  if (params.replyTo) {
+    payload.replyTo = parseFromHeader(params.replyTo);
+  }
+  if (params.headers && Object.keys(params.headers).length > 0) {
+    payload.headers = params.headers;
+  }
+  if (params.attachments && params.attachments.length > 0) {
+    payload.attachment = params.attachments.map((att) => ({
+      name: att.filename,
+      content: att.content.toString('base64'),
+    }));
+  }
+
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Brevo API error (${res.status}): ${errText.slice(0, 300)}`);
+  }
+
+  return res.json().catch(() => ({}));
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -131,13 +242,16 @@ export async function fetchDefaultTemplate(): Promise<EmailTemplateRecord | null
 }
 
 /**
- * Deduplicates and resolves all recipient contacts from selected lists (manual + dynamic filters) and extra contacts.
+ * Deduplicates and resolves all active recipient contacts from selected lists
+ * (manual + dynamic filters) and extra contacts, skipping unsubscribed or bounced entries.
  */
 export async function resolveCampaignRecipients(campaign: PressCampaignRecord): Promise<PressContactRecord[]> {
   const byEmail = new Map<string, PressContactRecord>();
   const addContact = (c?: PressContactRecord | null) => {
     const email = c?.email?.trim().toLowerCase();
     if (!email || !email.includes('@')) return;
+    const status = (c?.estado_verificacion || '').trim().toLowerCase();
+    if (status && EXCLUDED_CONTACT_STATUSES.has(status)) return;
     if (!byEmail.has(email)) {
       byEmail.set(email, { ...c, email });
     }
@@ -162,7 +276,7 @@ export async function resolveCampaignRecipients(campaign: PressCampaignRecord): 
     if (filters.length > 0) {
       const filterObj = filters.length === 1 ? filters[0] : { _and: filters };
       const matched = await directusFetch<PressContactRecord[]>(
-        `/items/contactos_prensa?filter=${encodeURIComponent(JSON.stringify(filterObj))}&limit=-1&fields=id,nombre,apellidos,medio,email,pais_mercado,tipo_medio`
+        `/items/contactos_prensa?filter=${encodeURIComponent(JSON.stringify(filterObj))}&limit=-1&fields=id,nombre,apellidos,medio,email,pais_mercado,tipo_medio,estado_verificacion`
       );
       for (const c of matched || []) {
         addContact(c);
@@ -178,7 +292,7 @@ export async function resolveCampaignRecipients(campaign: PressCampaignRecord): 
 }
 
 /**
- * Renders the branded HTML, plain text, and subject for a press release email.
+ * Renders the branded HTML, plain text, subject, and unsubscribe URL for a press release email.
  */
 export function renderPressCampaignEmail(params: {
   campaign?: PressCampaignRecord | null;
@@ -186,7 +300,7 @@ export function renderPressCampaignEmail(params: {
   plantilla: EmailTemplateRecord;
   contact?: PressContactRecord;
   idioma?: 'es' | 'en';
-}): { subject: string; html: string; text: string } {
+}): { subject: string; html: string; text: string; unsubscribeUrl?: string } {
   const { campaign, comunicado, plantilla, contact } = params;
   const lang = params.idioma || campaign?.idioma || 'es';
   const isEn = lang === 'en';
@@ -201,8 +315,8 @@ export function renderPressCampaignEmail(params: {
     'Comunicado oficial del gabinete de prensa de Noche Madrid para medios de comunicación.';
   const slug = (isEn ? comunicado?.slug_en : comunicado?.slug) || comunicado?.slug || '';
   const enlaceNota = slug
-    ? `${PUBLIC_SITE_URL}${isEn ? '/en/press-releases/' : '/notasdeprensa/'}${slug}`
-    : `${PUBLIC_SITE_URL}${isEn ? '/en/press-releases' : '/notasdeprensa'}`;
+    ? `${PUBLIC_SITE_URL}${isEn ? '/en/news/' : '/notasdeprensa/'}${slug}`
+    : `${PUBLIC_SITE_URL}${isEn ? '/en/news' : '/notasdeprensa'}`;
 
   const rawPoints = (isEn ? comunicado?.puntos_clave_en : comunicado?.puntos_clave) || comunicado?.puntos_clave || [];
   const puntosHtml =
@@ -225,6 +339,7 @@ export function renderPressCampaignEmail(params: {
 
   const nombreContacto = [contact?.nombre, contact?.apellidos].filter(Boolean).join(' ').trim() || (isEn ? 'Editorial Team' : 'Redacción');
   const medioContacto = contact?.medio || (isEn ? 'Press' : 'Medio de comunicación');
+  const unsubscribeUrl = contact?.email ? buildUnsubscribeUrl(contact.email) : undefined;
 
   const vars: Record<string, string> = {
     nombre: escapeHtml(nombreContacto),
@@ -235,6 +350,7 @@ export function renderPressCampaignEmail(params: {
     imagen_portada: imagenPortadaHtml,
     enlace_nota: enlaceNota,
     enlace_pdf: enlacePdf,
+    enlace_baja: unsubscribeUrl || PUBLIC_SITE_URL,
   };
 
   const subjectTpl = campaign?.asunto_personalizado?.trim() || plantilla.asunto_template || '[Nota de Prensa] {{titulo}}';
@@ -252,7 +368,8 @@ export function renderPressCampaignEmail(params: {
 {{imagen_portada}}
 {{puntos_clave}}
 <p style="margin:24px 0 8px 0;">
-  <a href="{{enlace_nota}}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:12px 24px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">Leer nota completa en la Sala de Prensa →</a>
+  <a href="{{enlace_nota}}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:12px 24px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${isEn ? 'Read full press release →' : 'Leer nota completa en la Sala de Prensa →'}</a>
+  ${enlacePdf ? `&nbsp;&nbsp;<a href="{{enlace_pdf}}" style="display:inline-block;border:1px solid #09090b;color:#09090b;text-decoration:none;padding:11px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${isEn ? 'Download PDF ↓' : 'Descargar PDF ↓'}</a>` : ''}
 </p>
 `;
 
@@ -263,6 +380,16 @@ export function renderPressCampaignEmail(params: {
   const pieTexto = escapeHtml(
     plantilla.pie_texto || 'Noche Madrid Press · Asociación de Empresarios de Ocio y Espectáculos de la Comunidad de Madrid'
   );
+
+  const unsubscribeFooterHtml = unsubscribeUrl
+    ? `<br /><span style="color:#a1a1aa;">${
+        isEn
+          ? 'You receive this press release as a public media contact.'
+          : 'Recibes esta nota de prensa por figurar como contacto público de prensa.'
+      }</span> <a href="${escapeHtml(unsubscribeUrl)}" style="color:#52525b;text-decoration:underline;">${
+        isEn ? 'Unsubscribe' : 'Darme de baja'
+      }</a>`
+    : '';
 
   const html = `<!DOCTYPE html>
 <html>
@@ -293,14 +420,26 @@ export function renderPressCampaignEmail(params: {
     <tr>
       <td style="padding:18px 28px;background:#fafafa;border-top:1px solid #e4e4e7;font-family:monospace;font-size:11px;line-height:1.5;color:#71717a;">
         ${pieTexto}<br />
-        <a href="${PUBLIC_SITE_URL}" style="color:#09090b;text-decoration:underline;">${PUBLIC_SITE_URL}</a>
+        <a href="${PUBLIC_SITE_URL}" style="color:#09090b;text-decoration:underline;">${PUBLIC_SITE_URL}</a>${unsubscribeFooterHtml}
       </td>
     </tr>
   </table>
 </body>
 </html>`;
 
-  const text = `${titulo}\n\n${bajada}\n\nLeer nota completa: ${enlaceNota}${enlacePdf ? `\nPDF: ${enlacePdf}` : ''}\n\n${pieTexto}`;
+  const text = [
+    titulo,
+    '',
+    bajada,
+    '',
+    `${isEn ? 'Read full press release' : 'Leer nota completa'}: ${enlaceNota}`,
+    enlacePdf ? `PDF: ${enlacePdf}` : '',
+    '',
+    pieTexto,
+    unsubscribeUrl ? `${isEn ? 'Unsubscribe' : 'Darse de baja'}: ${unsubscribeUrl}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
-  return { subject, html, text };
+  return { subject, html, text, unsubscribeUrl };
 }

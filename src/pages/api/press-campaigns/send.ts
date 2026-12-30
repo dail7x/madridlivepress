@@ -7,6 +7,7 @@ import {
   getCampaignSmtpTransporter,
   renderPressCampaignEmail,
   resolveCampaignRecipients,
+  sendViaBrevoApi,
   type PressContactRecord,
 } from '@/lib/pressMailer';
 
@@ -34,6 +35,8 @@ export const POST: APIRoute = async ({ request }) => {
       body.payload?.id ||
       body.id;
     const mode: 'test' | 'send' = body.mode === 'test' ? 'test' : 'send';
+    const offset = Math.max(0, Number(body.offset) || 0);
+    const limit = Number(body.limit) > 0 ? Math.min(300, Number(body.limit)) : 0;
 
     if (!rawId || String(rawId).includes('{')) {
       return new Response(JSON.stringify({ error: 'Missing campaignId' }), {
@@ -63,8 +66,9 @@ export const POST: APIRoute = async ({ request }) => {
     const pdfMeta = isEn && comunicado.archivo_pdf_en ? comunicado.archivo_pdf_en : comunicado.archivo_pdf;
     const pdfId = typeof pdfMeta === 'object' ? pdfMeta?.id : pdfMeta;
 
+    // Default to NOT attaching heavy PDFs (links are included in the template to protect deliverability).
     let attachments: Array<{ filename: string; content: Buffer; contentType: string }> = [];
-    if (campaign.adjuntar_pdf !== false && pdfId) {
+    if (campaign.adjuntar_pdf === true && pdfId) {
       const pdfRes = await fetch(`${DIRECTUS_URL}/assets/${pdfId}`, {
         headers: { Authorization: `Bearer ${DIRECTUS_TOKEN}` },
       });
@@ -75,28 +79,49 @@ export const POST: APIRoute = async ({ request }) => {
       }
     }
 
+    let allRecipients: PressContactRecord[] = [];
     let recipients: PressContactRecord[] = [];
     if (mode === 'test') {
-      const testEmail = campaign.email_prueba?.trim() || getEnv('SMTP_USER');
+      const testEmail = campaign.email_prueba?.trim() || getEnv('PRESS_REPLY_TO') || getEnv('SMTP_USER');
       if (!testEmail) {
         return new Response(JSON.stringify({ error: 'Indica un email_prueba válido en la campaña.' }), {
           status: 400,
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      recipients = [{ email: testEmail, nombre: 'Equipo Editorial (Prueba)', medio: 'Noche Madrid Press' }];
+      allRecipients = [{ email: testEmail, nombre: 'Equipo Editorial (Prueba)', medio: 'Noche Madrid Press' }];
+      recipients = allRecipients;
     } else {
-      recipients = await resolveCampaignRecipients(campaign);
+      allRecipients = await resolveCampaignRecipients(campaign);
+      if (allRecipients.length === 0) {
+        return new Response(
+          JSON.stringify({ error: 'No hay destinatarios activos en las listas ni en contactos_extra.' }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      recipients = limit > 0 ? allRecipients.slice(offset, offset + limit) : allRecipients.slice(offset);
       if (recipients.length === 0) {
         return new Response(
-          JSON.stringify({ error: 'No hay destinatarios en las listas ni en contactos_extra.' }),
-          { status: 400, headers: { 'Content-Type': 'application/json' } }
+          JSON.stringify({
+            success: true,
+            mode,
+            totalRecipients: allRecipients.length,
+            offset,
+            limit,
+            sent: 0,
+            failed: 0,
+            hasMore: false,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
       }
     }
 
-    const transporter = getCampaignSmtpTransporter();
-    const fromAddress = getEnv('SMTP_FROM') || `Noche Madrid Press <${getEnv('SMTP_USER')}>`;
+    const useBrevoApi = Boolean(getEnv('BREVO_API_KEY'));
+    const transporter = useBrevoApi ? null : getCampaignSmtpTransporter();
+    const fromAddress =
+      getEnv('BREVO_FROM') || getEnv('SMTP_FROM') || `Noche Madrid Press <${getEnv('SMTP_USER')}>`;
+    const replyTo = getEnv('PRESS_REPLY_TO') || getEnv('SMTP_REPLY_TO') || undefined;
 
     let sentCount = 0;
     let failedCount = 0;
@@ -113,30 +138,59 @@ export const POST: APIRoute = async ({ request }) => {
           idioma: campaign.idioma || 'es',
         });
         const subject = mode === 'test' ? `[PRUEBA] ${rendered.subject}` : rendered.subject;
+        const headers: Record<string, string> = {};
+        if (rendered.unsubscribeUrl) {
+          headers['List-Unsubscribe'] = `<${rendered.unsubscribeUrl}>`;
+          headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+        }
 
-        await transporter.sendMail({
-          from: fromAddress,
-          to: contact.email,
-          subject,
-          text: rendered.text,
-          html: rendered.html,
-          attachments,
-        });
+        if (useBrevoApi) {
+          const toName = [contact.nombre, contact.apellidos].filter(Boolean).join(' ').trim() || undefined;
+          await sendViaBrevoApi({
+            from: fromAddress,
+            replyTo,
+            to: contact.email!,
+            toName,
+            subject,
+            text: rendered.text,
+            html: rendered.html,
+            headers,
+            attachments,
+          });
+        } else {
+          await transporter!.sendMail({
+            from: fromAddress,
+            replyTo,
+            to: contact.email,
+            subject,
+            text: rendered.text,
+            html: rendered.html,
+            headers,
+            attachments,
+          });
+        }
         sentCount++;
       } catch (err: any) {
         failedCount++;
-        errors.push(`${contact.email}: ${err?.message || 'error SMTP'}`);
+        errors.push(`${contact.email}: ${err?.message || 'error de envío'}`);
       }
 
       if (i < recipients.length - 1) {
-        await delay(250);
+        await delay(useBrevoApi ? 100 : 250);
       }
     }
 
+    const nextOffset = offset + recipients.length;
+    const hasMore = mode === 'send' && nextOffset < allRecipients.length;
+    const totalSent = mode === 'test' ? campaign.total_enviados || 0 : (campaign.total_enviados || 0) + sentCount;
+    const totalFailed = mode === 'test' ? campaign.total_fallidos || 0 : (campaign.total_fallidos || 0) + failedCount;
+
     const resumen = [
-      `Modo: ${mode === 'test' ? 'PRUEBA' : 'ENVÍO REAL'} (${new Date().toISOString()})`,
-      `Destinatarios: ${recipients.length} | Enviados: ${sentCount} | Fallidos: ${failedCount}`,
-      attachments.length > 0 ? `PDF adjunto: ${attachments[0].filename}` : 'Sin PDF adjunto',
+      `Modo: ${mode === 'test' ? 'PRUEBA' : 'ENVÍO REAL'} via ${useBrevoApi ? 'Brevo API' : 'SMTP'} (${new Date().toISOString()})`,
+      mode === 'send'
+        ? `Lote: ${offset + 1}-${nextOffset} de ${allRecipients.length} | Enviados: ${sentCount} | Fallidos: ${failedCount}`
+        : `Destinatarios: ${recipients.length} | Enviados: ${sentCount} | Fallidos: ${failedCount}`,
+      attachments.length > 0 ? `PDF adjunto: ${attachments[0].filename}` : 'Sin PDF adjunto (enlace en el cuerpo)',
       errors.length > 0 ? `Errores:\n${errors.slice(0, 10).join('\n')}` : '',
     ]
       .filter(Boolean)
@@ -145,10 +199,10 @@ export const POST: APIRoute = async ({ request }) => {
     await directusFetch(`/items/campanas_prensa/${campaign.id}`, {
       method: 'PATCH',
       body: JSON.stringify({
-        estado: failedCount > 0 && sentCount === 0 ? 'error' : mode === 'test' ? 'prueba_enviada' : 'enviada',
+        estado: failedCount > 0 && sentCount === 0 ? 'error' : mode === 'test' ? 'prueba_enviada' : hasMore ? 'en_progreso' : 'enviada',
         fecha_envio: new Date().toISOString(),
-        total_enviados: mode === 'test' ? campaign.total_enviados || 0 : sentCount,
-        total_fallidos: mode === 'test' ? campaign.total_fallidos || 0 : failedCount,
+        total_enviados: totalSent,
+        total_fallidos: totalFailed,
         resumen_envio: resumen,
       }),
     });
@@ -156,7 +210,13 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(
       JSON.stringify({
         success: sentCount > 0,
+        provider: useBrevoApi ? 'brevo-api' : 'smtp',
         mode,
+        totalRecipients: allRecipients.length,
+        offset,
+        limit: limit || allRecipients.length,
+        nextOffset: hasMore ? nextOffset : null,
+        hasMore,
         sent: sentCount,
         failed: failedCount,
         attachedPdf: attachments[0]?.filename || null,
