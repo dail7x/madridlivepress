@@ -39,6 +39,11 @@ const texts = {
   consentText: isEs
     ? 'Deseo recibir comunicados oficiales, convocatorias a ruedas de prensa y dossiers en mi bandeja de entrada.'
     : 'I agree to receive official press releases, embargoed briefings, and conference invites.',
+  privacyText: isEs
+    ? 'He leído y acepto la política de privacidad para gestionar esta solicitud de acreditación.'
+    : 'I have read and accept the privacy policy so this accreditation request can be processed.',
+  privacyLink: isEs ? 'Política de privacidad' : 'Privacy policy',
+  privacyHref: isEs ? '/politica-privacidad' : '/en/privacy-policy',
   submitRegister: isEs ? 'SOLICITAR PASE Y VERIFICAR EMAIL →' : 'REQUEST PASS & VERIFY EMAIL →',
   submitLogin: isEs ? 'ENVIAR CÓDIGO DE ACCESO (OTP) →' : 'SEND ACCESS CODE (OTP) →',
   otpTitle: isEs ? 'Verificación de Seguridad (6 Dígitos)' : 'Security Verification (6 Digits)',
@@ -196,12 +201,27 @@ const texts = {
             type="checkbox"
             id="mlp-reg-consent"
             name="consentimiento"
-            required
-            defaultChecked
             class="mt-1 h-4 w-4 rounded border-zinc-300 text-vermilion focus:ring-vermilion cursor-pointer"
           />
           <label for="mlp-reg-consent" class="font-sans text-xs text-zinc-600 leading-relaxed cursor-pointer">
             {texts.consentText}
+          </label>
+        </div>
+
+        <div class="flex items-start gap-2.5">
+          <input
+            type="checkbox"
+            id="mlp-reg-privacy"
+            name="consentimiento_privacidad"
+            required
+            class="mt-1 h-4 w-4 rounded border-zinc-300 text-vermilion focus:ring-vermilion cursor-pointer"
+          />
+          <label for="mlp-reg-privacy" class="font-sans text-xs text-zinc-600 leading-relaxed cursor-pointer">
+            {texts.privacyText}
+            {' '}
+            <a href={texts.privacyHref} class="underline text-zinc-950 hover:text-vermilion" target="_blank" rel="noopener noreferrer">
+              {texts.privacyLink}
+            </a>
           </label>
         </div>
 

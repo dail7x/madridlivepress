@@ -1,0 +1,89 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { getLegalDocument } from '@/data/legalContent';
+import {
+  LEGAL_HREFLANG,
+  LEGAL_HTML_LANG,
+  LEGAL_LOCALES,
+  LEGAL_PATHS,
+  layoutLang,
+  type LegalDocId,
+  type LegalLocale,
+} from '@/lib/legal';
+
+interface Props {
+  locale: LegalLocale;
+  doc: LegalDocId;
+}
+
+const { locale, doc } = Astro.props;
+const document = getLegalDocument(locale, doc);
+const path = LEGAL_PATHS[locale][doc];
+const hreflangLinks = [
+  ...LEGAL_LOCALES.map((item) => ({
+    hreflang: LEGAL_HREFLANG[item],
+    href: LEGAL_PATHS[item][doc],
+  })),
+  { hreflang: 'x-default', href: LEGAL_PATHS.es[doc] },
+];
+---
+
+<Layout
+  title={`${document.title} | Noche Madrid Press`}
+  description={document.description}
+  lang={layoutLang(locale)}
+  htmlLang={LEGAL_HTML_LANG[locale]}
+  alternateUrlEs={LEGAL_PATHS.es[doc]}
+  alternateUrlEn={LEGAL_PATHS.en[doc]}
+  hreflangLinks={hreflangLinks}
+>
+  <article class="w-full bg-paper">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 space-y-8">
+      <header class="space-y-3 border-b border-zinc-200 pb-6">
+        <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-400">Noche Madrid Press</p>
+        <h1 class="font-display text-3xl sm:text-4xl font-black tracking-tight text-zinc-950">{document.title}</h1>
+        <p class="font-sans text-sm text-zinc-600 leading-relaxed">{document.description}</p>
+        <p class="font-mono text-[11px] text-zinc-500">{document.updatedLabel}</p>
+        <p class="font-mono text-[11px] text-zinc-400">{path}</p>
+      </header>
+
+      {document.sections.map((section) => (
+        <section class="space-y-3">
+          <h2 class="font-display text-xl font-bold text-zinc-950">{section.heading}</h2>
+          {section.paragraphs?.map((paragraph) => (
+            <p class="font-sans text-sm text-zinc-700 leading-relaxed">{paragraph}</p>
+          ))}
+          {section.list && (
+            <ul class="list-disc pl-5 space-y-2 font-sans text-sm text-zinc-700 leading-relaxed">
+              {section.list.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )}
+          {section.table && (
+            <div class="overflow-x-auto border border-zinc-200">
+              <table class="min-w-full text-left text-xs">
+                <thead class="bg-canvas font-mono uppercase tracking-wider text-zinc-500">
+                  <tr>
+                    {section.table.headers.map((header) => (
+                      <th class="px-3 py-2 border-b border-zinc-200 whitespace-nowrap">{header}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {section.table.rows.map((row) => (
+                    <tr class="border-b border-zinc-100 align-top">
+                      {row.map((cell) => (
+                        <td class="px-3 py-2 text-zinc-700">{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  </article>
+</Layout>

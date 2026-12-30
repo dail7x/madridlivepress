@@ -17,6 +17,36 @@ const STATIC_PAIRS: Array<[string, string]> = [
   ['/sobre-nosotros', '/en/about'],
 ];
 
+const LEGAL_CLUSTERS: Array<Array<{ hreflang: string; path: string }>> = [
+  [
+    { hreflang: 'es', path: '/aviso-legal' },
+    { hreflang: 'en', path: '/en/legal-notice' },
+    { hreflang: 'it', path: '/it/note-legali' },
+    { hreflang: 'fr', path: '/fr/mentions-legales' },
+    { hreflang: 'de', path: '/de/impressum' },
+    { hreflang: 'pt-BR', path: '/pt-br/aviso-legal' },
+    { hreflang: 'pt-PT', path: '/pt/aviso-legal' },
+  ],
+  [
+    { hreflang: 'es', path: '/politica-privacidad' },
+    { hreflang: 'en', path: '/en/privacy-policy' },
+    { hreflang: 'it', path: '/it/privacy' },
+    { hreflang: 'fr', path: '/fr/confidentialite' },
+    { hreflang: 'de', path: '/de/datenschutz' },
+    { hreflang: 'pt-BR', path: '/pt-br/politica-de-privacidade' },
+    { hreflang: 'pt-PT', path: '/pt/politica-de-privacidade' },
+  ],
+  [
+    { hreflang: 'es', path: '/politica-cookies' },
+    { hreflang: 'en', path: '/en/cookie-policy' },
+    { hreflang: 'it', path: '/it/cookie' },
+    { hreflang: 'fr', path: '/fr/cookies' },
+    { hreflang: 'de', path: '/de/cookies' },
+    { hreflang: 'pt-BR', path: '/pt-br/politica-de-cookies' },
+    { hreflang: 'pt-PT', path: '/pt/politica-de-cookies' },
+  ],
+];
+
 const PRESS_PASS_CLUSTER: Array<{ hreflang: string; path: string }> = [
   { hreflang: 'es-419', path: '/latam/pase-prensa' },
   { hreflang: 'en', path: '/en/press-pass' },
@@ -112,6 +142,22 @@ export const GET: APIRoute = async ({ site }) => {
     <loc>${xmlEscape(absolute(origin, path))}</loc>${pressPassAlternates}
   </url>`)
   );
+
+  for (const cluster of LEGAL_CLUSTERS) {
+    const legalAlternates = [
+      ...cluster.map(
+        ({ hreflang, path }) =>
+          `\n    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${xmlEscape(absolute(origin, path))}" />`
+      ),
+      `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(absolute(origin, cluster[0].path))}" />`,
+    ].join('');
+    urls.push(
+      ...cluster.map(({ path }) => `  <url>
+    <loc>${xmlEscape(absolute(origin, path))}</loc>
+    <lastmod>2026-12-30</lastmod>${legalAlternates}
+  </url>`)
+    );
+  }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

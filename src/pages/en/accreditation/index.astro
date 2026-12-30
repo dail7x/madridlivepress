@@ -1,6 +1,9 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import WireframeHeader from '@/components/ui/WireframeHeader.astro';
+import { formLegalCopy } from '@/data/formLegalCopy';
+
+const legalCopy = formLegalCopy('en');
 
 export const prerender = false;
 ---
@@ -19,11 +22,12 @@ export const prerender = false;
     />
 
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <form class="border border-zinc-200 bg-paper p-6 sm:p-8 space-y-6 font-mono text-xs">
+      <form id="enAcreditacionForm" class="border border-zinc-200 bg-paper p-6 sm:p-8 space-y-6 font-mono text-xs">
         <div class="space-y-2">
           <label class="block font-bold text-zinc-950 uppercase tracking-wider">Full Name *</label>
           <input
             type="text"
+            name="periodista_nombre"
             required
             placeholder="Jane Doe"
             class="w-full bg-paper border border-zinc-300 focus:border-zinc-950 px-3 py-2 text-xs font-mono outline-none"
@@ -35,6 +39,7 @@ export const prerender = false;
             <label class="block font-bold text-zinc-950 uppercase tracking-wider">Media Outlet / Agency *</label>
             <input
               type="text"
+              name="medio"
               required
               placeholder="e.g. Reuters, BBC, Billboard"
               class="w-full bg-paper border border-zinc-300 focus:border-zinc-950 px-3 py-2 text-xs font-mono outline-none"
@@ -45,6 +50,7 @@ export const prerender = false;
             <label class="block font-bold text-zinc-950 uppercase tracking-wider">Professional Email *</label>
             <input
               type="email"
+              name="periodista_email"
               required
               placeholder="press@media.com"
               class="w-full bg-paper border border-zinc-300 focus:border-zinc-950 px-3 py-2 text-xs font-mono outline-none"
@@ -55,6 +61,7 @@ export const prerender = false;
         <div class="space-y-2">
           <label class="block font-bold text-zinc-950 uppercase tracking-wider">Coverage Scope / Requested Venue *</label>
           <textarea
+            name="observaciones"
             rows="4"
             required
             placeholder="Detail the event, venue, or interview request you are seeking accreditation for..."
@@ -62,13 +69,74 @@ export const prerender = false;
           ></textarea>
         </div>
 
+        <label class="flex items-start gap-3 cursor-pointer font-sans text-xs text-zinc-600 leading-relaxed">
+          <input type="checkbox" name="consentimiento_privacidad" required class="mt-1 h-4 w-4 border-zinc-400" />
+          <span>
+            {legalCopy.checkboxLabel}
+            {' '}
+            <a href={legalCopy.privacyHref} class="underline text-zinc-950 hover:text-vermilion" target="_blank" rel="noopener noreferrer">
+              {legalCopy.privacyLinkLabel}
+            </a>
+          </span>
+        </label>
+
         <button
           type="submit"
           class="w-full bg-zinc-950 hover:bg-vermilion text-white font-bold py-3 uppercase tracking-wider transition-colors"
         >
           Submit Accreditation Request →
         </button>
+        <div id="enAcredStatus" class="hidden font-mono text-xs p-3 border"></div>
       </form>
     </div>
   </div>
+  <script is:inline>
+    const form = document.getElementById('enAcreditacionForm');
+    const statusDiv = document.getElementById('enAcredStatus');
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const formData = new FormData(form);
+      if (!formData.get('consentimiento_privacidad')) {
+        statusDiv.classList.remove('hidden');
+        statusDiv.className = 'font-mono text-xs p-3 border border-red-500 bg-red-50 text-red-700';
+        statusDiv.textContent = 'You must accept the privacy policy to submit the request.';
+        return;
+      }
+      let clickIds = {};
+      try { clickIds = JSON.parse(sessionStorage.getItem('nmp_click_ids') || '{}') || {}; } catch (e) {}
+      const params = new URLSearchParams(window.location.search);
+      const payload = {
+        periodista_nombre: String(formData.get('periodista_nombre') || '').trim(),
+        periodista_email: String(formData.get('periodista_email') || '').trim(),
+        medio: String(formData.get('medio') || '').trim(),
+        observaciones: String(formData.get('observaciones') || '').trim(),
+        consentimiento_privacidad: true,
+        locale: 'en',
+        gclid: params.get('gclid') || clickIds.gclid || '',
+        gbraid: params.get('gbraid') || clickIds.gbraid || '',
+        wbraid: params.get('wbraid') || clickIds.wbraid || '',
+      };
+      try {
+        const res = await fetch('/api/acreditacion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        statusDiv.classList.remove('hidden');
+        if (res.ok) {
+          statusDiv.className = 'font-mono text-xs p-3 border border-zinc-900 bg-zinc-900 text-white';
+          statusDiv.textContent = 'Request submitted. The press office will review your credentials.';
+          form.reset();
+        } else {
+          statusDiv.className = 'font-mono text-xs p-3 border border-red-500 bg-red-50 text-red-700';
+          statusDiv.textContent = data.message || 'Could not submit the request.';
+        }
+      } catch {
+        statusDiv.classList.remove('hidden');
+        statusDiv.className = 'font-mono text-xs p-3 border border-red-500 bg-red-50 text-red-700';
+        statusDiv.textContent = 'Network error. Please try again.';
+      }
+    });
+  </script>
 </Layout>
