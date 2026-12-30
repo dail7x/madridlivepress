@@ -29,7 +29,7 @@ CRITICAL EDITORIAL & TRANSLATION RULES:
      * Italian: "sale da concerto / locali di musica dal vivo".
      * English: "live music venues / concert halls".
    - Spanish "tardeo": Keep the Madrid cultural term "tardeo" (optionally with brief context: afternoon social scene / early evening cultural clubbing).
-   - Spanish "madrileño / madrileña": In English, ALWAYS translate as "Madrid's" or "Madrilenian" (NEVER "Madrileñan" or using the letter "ñ" in English words).
+   - Spanish "madrileño / madrileña": In English, ALWAYS translate as "Madrid's" or "of Madrid" (e.g. "Madrid's nightlife", "Madrid's New Year's Eve") — NEVER "Madrileñan" or "Madrilenian", and avoid using "ñ" in English words.
 4. Subtitle / Bajada: Must be concise, impactful, and complement the headline with verifiable data (percentage, economic volume, or audience metrics).
 5. HTML Body: Preserve all HTML tags (<p>, <blockquote>, <strong>, <em>, <a>, <ul>, <li>, etc.) EXACTLY as structured. Translate only the inner human-readable text. Do not omit quotes or blockquotes.
 6. Slug: Generate a concise, SEO-optimized URL slug strictly in ${targetName} using lowercase letters, numbers, and hyphens only (e.g., 'deux-millions-de-touristes-madrid-ete').
