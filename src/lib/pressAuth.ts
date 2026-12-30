@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
+import { sendViaBrevoApi, sendViaResendApi } from './pressMailer';
 import { directus, DIRECTUS_TOKEN } from './directus';
 import { createItem } from '@directus/sdk';
 
@@ -275,9 +276,11 @@ export async function sendPressAuthEmail(params: {
   console.log(`[MLP PRESS AUTH] MAGIC LINK: ${magicUrl}`);
   console.log(`======================================================\n`);
 
-  const transporter = getSmtpTransporter();
-  if (!transporter) {
-    console.warn('[MLP PRESS AUTH] SMTP no configurado (faltan SMTP_HOST / SMTP_USER / SMTP_PASS).');
+  const useResend = Boolean(getEnv('RESEND_API_KEY'));
+  const useBrevo = Boolean(getEnv('BREVO_API_KEY'));
+  const transporter = !useResend && !useBrevo ? getSmtpTransporter() : null;
+  if (!useResend && !useBrevo && !transporter) {
+    console.warn('[MLP PRESS AUTH] Ningún proveedor de correo configurado (RESEND_API_KEY / BREVO_API_KEY / SMTP).');
     return false;
   }
 
@@ -286,7 +289,8 @@ export async function sendPressAuthEmail(params: {
     const emailSubject = isNewRegistration
       ? `${code} es tu código de verificación | Noche Madrid Press`
       : `${code} es tu código de acceso | Noche Madrid Press`;
-    const fromAddress = getEnv('SMTP_FROM') || `Noche Madrid Press <${getEnv('SMTP_USER')}>`;
+    const fromAddress =
+      getEnv('RESEND_FROM') || getEnv('BREVO_FROM') || getEnv('SMTP_FROM') || `Noche Madrid Press <${getEnv('SMTP_USER')}>`;
 
     const textBody = [
       `Hola ${nombre},`,
@@ -351,7 +355,34 @@ export async function sendPressAuthEmail(params: {
 </html>
     `;
 
-    const info = await transporter.sendMail({
+    if (useResend) {
+      const info = await sendViaResendApi({
+        from: fromAddress,
+        to: email,
+        subject: emailSubject,
+        text: textBody,
+        html: htmlBody,
+        tags: [{ name: 'type', value: isNewRegistration ? 'press_pass_register' : 'press_pass_login' }],
+      });
+      console.log(`[MLP PRESS AUTH] Email OTP enviado OK vía Resend a ${email} (id: ${info.id})`);
+      return true;
+    }
+
+    if (useBrevo) {
+      const info = await sendViaBrevoApi({
+        from: fromAddress,
+        to: email,
+        toName: nombre,
+        subject: emailSubject,
+        text: textBody,
+        html: htmlBody,
+        tags: [isNewRegistration ? 'press-pass-register' : 'press-pass-login'],
+      });
+      console.log(`[MLP PRESS AUTH] Email OTP enviado OK vía Brevo a ${email} (messageId: ${info.messageId})`);
+      return true;
+    }
+
+    const info = await transporter!.sendMail({
       from: fromAddress,
       to: email,
       subject: emailSubject,
@@ -359,10 +390,10 @@ export async function sendPressAuthEmail(params: {
       html: htmlBody,
     });
 
-    console.log(`[MLP PRESS AUTH] Email OTP enviado OK a ${email} (messageId: ${info.messageId})`);
+    console.log(`[MLP PRESS AUTH] Email OTP enviado OK vía SMTP a ${email} (messageId: ${info.messageId})`);
     return true;
   } catch (error) {
-    console.error('[MLP PRESS AUTH] Error enviando email SMTP:', error);
+    console.error('[MLP PRESS AUTH] Error enviando email OTP:', error);
     return false;
   }
 }
