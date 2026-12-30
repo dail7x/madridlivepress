@@ -21,7 +21,7 @@ async function markContactUnsubscribed(email: string): Promise<number> {
   return updated;
 }
 
-function renderHtmlPage(title: string, message: string, status: number): Response {
+function renderHtmlPage(title: string, bodyHtml: string, status: number): Response {
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -35,10 +35,7 @@ function renderHtmlPage(title: string, message: string, status: number): Respons
       NOCHE MADRID <span style="color:#E11D48;">PRESS</span>
     </div>
     <h1 style="font-size:22px;line-height:1.25;margin:0 0 12px 0;">${title}</h1>
-    <p style="font-size:15px;line-height:1.6;color:#3f3f46;margin:0 0 24px 0;">${message}</p>
-    <a href="https://nochemadridpress.com" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:10px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
-      Volver a la Sala de Prensa →
-    </a>
+    ${bodyHtml}
   </main>
 </body>
 </html>`;
@@ -49,6 +46,19 @@ function renderHtmlPage(title: string, message: string, status: number): Respons
   });
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * GET NEVER mutates Directus state — corporate email scanners (Safe Links,
+ * Mimecast, Barracuda) pre-fetch links automatically via GET. Real users click
+ * the "Confirmar baja" button which submits a POST request.
+ */
 export const GET: APIRoute = async ({ url }) => {
   const email = url.searchParams.get('email')?.trim().toLowerCase() || '';
   const token = url.searchParams.get('token')?.trim() || '';
@@ -56,36 +66,46 @@ export const GET: APIRoute = async ({ url }) => {
   if (!email || !token || !verifyUnsubscribeToken(email, token)) {
     return renderHtmlPage(
       'Enlace de baja no válido',
-      'No pudimos verificar este enlace de baja. Si deseas dejar de recibir notas de prensa, responde a cualquiera de nuestros correos o escríbenos desde nochemadridpress.com.',
+      `<p style="font-size:15px;line-height:1.6;color:#3f3f46;margin:0 0 24px 0;">No pudimos verificar este enlace de baja. Si deseas dejar de recibir notas de prensa, responde a cualquiera de nuestros correos o escríbenos desde nochemadridpress.com.</p>
+       <a href="https://nochemadridpress.com" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:10px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">Volver a la Sala de Prensa →</a>`,
       400
     );
   }
 
-  try {
-    await markContactUnsubscribed(email);
-    return renderHtmlPage(
-      'Baja confirmada',
-      `La dirección ${email.replace(/[<>&"]/g, '')} ha sido dada de baja de los envíos de notas de prensa de Noche Madrid Press.`,
-      200
-    );
-  } catch (err) {
-    console.error('Error processing unsubscribe GET:', err);
-    return renderHtmlPage(
-      'Error al procesar la baja',
-      'Ocurrió un problema temporal al actualizar tu estado. Por favor, inténtalo de nuevo más tarde.',
-      500
-    );
-  }
+  const safeEmail = escapeHtml(email);
+  const actionUrl = `/api/press-campaigns/unsubscribe?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+
+  return renderHtmlPage(
+    'Confirmar baja de envíos',
+    `<p style="font-size:15px;line-height:1.6;color:#3f3f46;margin:0 0 24px 0;">¿Confirmas que deseas dar de baja la dirección <strong>${safeEmail}</strong> de las notas de prensa de Noche Madrid Press?</p>
+     <form method="POST" action="${actionUrl}" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+       <button type="submit" style="cursor:pointer;background:#E11D48;border:1px solid #E11D48;color:#ffffff;padding:11px 20px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">Confirmar baja</button>
+       <a href="https://nochemadridpress.com" style="display:inline-block;color:#3f3f46;text-decoration:underline;font-size:12px;">Cancelar</a>
+     </form>`,
+    200
+  );
 };
 
 /**
- * RFC 8058 One-Click Unsubscribe (`List-Unsubscribe-Post: List-Unsubscribe=One-Click`).
+ * Handles both:
+ * 1. RFC 8058 One-Click Unsubscribe (`List-Unsubscribe-Post: List-Unsubscribe=One-Click`)
+ * 2. Confirmation button POST from the GET page above
  */
-export const POST: APIRoute = async ({ url }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   const email = url.searchParams.get('email')?.trim().toLowerCase() || '';
   const token = url.searchParams.get('token')?.trim() || '';
+  const accept = request.headers.get('accept') || '';
+  const wantsHtml = accept.includes('text/html');
 
   if (!email || !token || !verifyUnsubscribeToken(email, token)) {
+    if (wantsHtml) {
+      return renderHtmlPage(
+        'Enlace de baja no válido',
+        `<p style="font-size:15px;line-height:1.6;color:#3f3f46;margin:0 0 24px 0;">No pudimos verificar este enlace de baja.</p>
+         <a href="https://nochemadridpress.com" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:10px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">Volver a la Sala de Prensa →</a>`,
+        400
+      );
+    }
     return new Response(JSON.stringify({ error: 'Invalid unsubscribe token' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
@@ -94,12 +114,27 @@ export const POST: APIRoute = async ({ url }) => {
 
   try {
     const updated = await markContactUnsubscribed(email);
+    if (wantsHtml) {
+      return renderHtmlPage(
+        'Baja confirmada',
+        `<p style="font-size:15px;line-height:1.6;color:#3f3f46;margin:0 0 24px 0;">La dirección <strong>${escapeHtml(email)}</strong> ha sido dada de baja de futuros envíos de notas de prensa de Noche Madrid Press.</p>
+         <a href="https://nochemadridpress.com" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:10px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">Volver a la Sala de Prensa →</a>`,
+        200
+      );
+    }
     return new Response(JSON.stringify({ success: true, updated }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
     console.error('Error processing unsubscribe POST:', err);
+    if (wantsHtml) {
+      return renderHtmlPage(
+        'Error al procesar la baja',
+        `<p style="font-size:15px;line-height:1.6;color:#3f3f46;margin:0 0 24px 0;">Ocurrió un problema temporal al actualizar tu estado. Por favor, inténtalo de nuevo más tarde.</p>`,
+        500
+      );
+    }
     return new Response(JSON.stringify({ error: 'Internal Server Error' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
