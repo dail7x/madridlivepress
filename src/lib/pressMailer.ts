@@ -321,8 +321,8 @@ export function renderPressCampaignEmail(params: {
   const rawPoints = (isEn ? comunicado?.puntos_clave_en : comunicado?.puntos_clave) || comunicado?.puntos_clave || [];
   const puntosHtml =
     Array.isArray(rawPoints) && rawPoints.length > 0
-      ? `<ul style="margin:14px 0;padding-left:18px;color:#27272a;font-size:14px;line-height:1.6;">${rawPoints
-          .map((pt: string) => `<li style="margin-bottom:6px;">${escapeHtml(String(pt))}</li>`)
+      ? `<ul style="margin:10px 0 14px 0;padding-left:18px;color:#27272a;font-size:13px;line-height:1.48;">${rawPoints
+          .map((pt: string) => `<li style="margin-bottom:5px;">${escapeHtml(String(pt))}</li>`)
           .join('')}</ul>`
       : '';
 
@@ -390,35 +390,36 @@ export function renderPressCampaignEmail(params: {
   });
 
   const defaultBody = `
-<p>{{saludo}}</p>
-<p>${isEn ? 'Please find below the latest official press release from <strong>Noche Madrid Press</strong>:' : 'Desde el gabinete de prensa de <strong>Noche Madrid Press</strong> os remitimos la siguiente nota de prensa oficial:'}</p>
-<h2 style="margin:16px 0 8px 0;font-size:22px;line-height:1.25;color:#09090b;">{{titulo}}</h2>
-<p style="font-size:15px;line-height:1.6;color:#3f3f46;">{{bajada}}</p>
+<p style="margin:0 0 8px 0;font-size:13.5px;line-height:1.5;color:#18181b;">{{saludo}}</p>
+<p style="margin:0 0 12px 0;font-size:13.5px;line-height:1.5;color:#3f3f46;">${isEn ? 'Latest official press release from <strong>Noche Madrid Press</strong>:' : 'Desde el gabinete de prensa de <strong>Noche Madrid Press</strong> os remitimos esta nota oficial:'}</p>
+<h2 style="margin:12px 0 8px 0;font-size:19px;line-height:1.25;color:#09090b;">{{titulo}}</h2>
+<p style="margin:0 0 12px 0;font-size:13.5px;line-height:1.5;color:#3f3f46;">{{bajada}}</p>
 {{imagen_portada}}
 {{puntos_clave}}
-<p style="margin:24px 0 8px 0;">
-  <a href="{{enlace_nota}}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:12px 22px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin:0 8px 8px 0;">${isEn ? 'Read full press release →' : 'Leer nota completa →'}</a>
-  ${enlacePdf ? `<a href="{{enlace_pdf}}" style="display:inline-block;border:1px solid #09090b;color:#09090b;text-decoration:none;padding:11px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${isEn ? 'Download official PDF ↓' : 'Descargar PDF oficial ↓'}</a>` : ''}
+<p style="margin:18px 0 8px 0;">
+  <a href="{{enlace_nota}}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin:0 6px 6px 0;">${isEn ? 'Read full release →' : 'Leer nota completa →'}</a>
+  ${enlacePdf ? `<a href="{{enlace_pdf}}" style="display:inline-block;border:1px solid #09090b;color:#09090b;text-decoration:none;padding:9px 14px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">${isEn ? 'Download PDF ↓' : 'Descargar PDF ↓'}</a>` : ''}
 </p>
 `;
 
   const bodyHtml = replaceVars(plantilla.cuerpo_html?.trim() || defaultBody, vars);
   const cabecera = escapeHtml(plantilla.cabecera_etiqueta || 'GABINETE DE PRENSA OFICIAL');
-  const auspicio = escapeHtml(plantilla.subtitulo_auspicio || 'Auspiciado por Noche Madrid');
+  const auspicio = escapeHtml(plantilla.subtitulo_auspicio || 'Auspiciado por');
   const logoUrl = plantilla.logo_auspiciante_url || 'https://media.nochemadridpress.com/brand/logo-noche-madrid.png';
   const pieTexto = escapeHtml(
     plantilla.pie_texto || 'Noche Madrid Press · Asociación de Empresarios de Ocio y Espectáculos de la Comunidad de Madrid'
   );
+  const preheaderText = escapeHtml(bajada.slice(0, 140));
 
   const unsubscribeFooterHtml = unsubscribeUrl
-    ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid #e4e4e7;color:#71717a;font-size:10.5px;line-height:1.55;">
+    ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid #e4e4e7;color:#71717a;font-size:10px;line-height:1.5;">
           ${
             isEn
               ? 'Legal notice: You receive this press release under <strong>legitimate journalistic interest</strong> (GDPR Art. 6.1.f and applicable data protection laws), as your address appears as a public media/newsroom contact on your outlet’s website.'
               : 'Información legal: Recibes este comunicado bajo el <strong>interés legítimo informativo y periodístico</strong> (RGPD art. 6.1.f y normativa aplicable de protección de datos), al figurar tu dirección como contacto público de prensa/redacción obtenido de la web pública del medio.'
           }
         </div>
-        <div style="margin-top:10px;">
+        <div style="margin-top:8px;">
           <a href="${escapeHtml(unsubscribeUrl)}" style="color:#09090b;text-decoration:underline;font-weight:700;">${
             isEn ? 'Unsubscribe from future press releases' : 'Darme de baja de futuros envíos'
           }</a>
@@ -427,32 +428,46 @@ export function renderPressCampaignEmail(params: {
 
   const html = `<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:24px 12px;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#09090b;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e7;">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    @media only screen and (max-width: 600px) {
+      .nmp-outer { padding: 0 !important; }
+      .nmp-card { border-left: 0 !important; border-right: 0 !important; }
+      .nmp-pad { padding: 14px 14px !important; }
+      .nmp-brand { font-size: 13px !important; }
+      .nmp-eyebrow { font-size: 8.5px !important; }
+    }
+  </style>
+</head>
+<body class="nmp-outer" style="margin:0;padding:12px 8px;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#09090b;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${preheaderText}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+  <table class="nmp-card" role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e7;">
     <tr>
-      <td style="padding:24px 28px;border-bottom:3px solid #09090b;">
+      <td class="nmp-pad" style="padding:14px 20px;border-bottom:3px solid #09090b;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
           <tr>
-            <td style="vertical-align:middle;">
-              <div style="font-size:18px;font-weight:900;letter-spacing:0.12em;text-transform:uppercase;color:#09090b;">NOCHE MADRID <span style="color:#E11D48;">PRESS</span></div>
-              <div style="font-family:monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#71717a;margin-top:4px;">${cabecera}</div>
+            <td style="vertical-align:middle;white-space:nowrap;">
+              <div class="nmp-brand" style="font-size:15px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:#09090b;line-height:1.15;white-space:nowrap;">NOCHE MADRID <span style="color:#E11D48;">PRESS</span></div>
+              <div class="nmp-eyebrow" style="font-family:monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#71717a;margin-top:3px;white-space:nowrap;">${cabecera}</div>
             </td>
-            <td style="vertical-align:middle;text-align:right;">
-              <div style="font-family:monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#71717a;margin-bottom:4px;">${auspicio}</div>
-              <img src="${escapeHtml(logoUrl)}" alt="Noche Madrid" height="28" style="height:28px;width:auto;display:inline-block;vertical-align:middle;" />
+            <td style="vertical-align:middle;text-align:right;white-space:nowrap;padding-left:10px;">
+              <span style="display:inline-block;background:#ffffff;padding:3px 6px;border-radius:3px;vertical-align:middle;">
+                <img src="${escapeHtml(logoUrl)}" alt="${auspicio}" height="22" style="height:22px;width:auto;display:block;" />
+              </span>
             </td>
           </tr>
         </table>
       </td>
     </tr>
     <tr>
-      <td style="padding:28px;">
+      <td class="nmp-pad" style="padding:18px 22px;font-size:13.5px;line-height:1.5;color:#18181b;">
         ${bodyHtml}
       </td>
     </tr>
     <tr>
-      <td style="padding:18px 28px;background:#fafafa;border-top:1px solid #e4e4e7;font-family:monospace;font-size:11px;line-height:1.5;color:#71717a;">
+      <td class="nmp-pad" style="padding:14px 22px;background:#fafafa;border-top:1px solid #e4e4e7;font-family:monospace;font-size:10px;line-height:1.5;color:#71717a;">
         ${pieTexto}<br />
         <a href="${PUBLIC_SITE_URL}" style="color:#09090b;text-decoration:underline;">${PUBLIC_SITE_URL}</a>${unsubscribeFooterHtml}
       </td>
