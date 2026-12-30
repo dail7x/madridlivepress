@@ -337,11 +337,40 @@ export function renderPressCampaignEmail(params: {
   const pdfId = typeof pdfObj === 'object' ? pdfObj?.id : pdfObj;
   const enlacePdf = pdfId ? `${PUBLIC_SITE_URL}/api/media/${pdfId}` : '';
 
-  const nombreContacto = [contact?.nombre, contact?.apellidos].filter(Boolean).join(' ').trim() || (isEn ? 'Editorial Team' : 'Redacción');
-  const medioContacto = contact?.medio || (isEn ? 'Press' : 'Medio de comunicación');
+  const GENERIC_NAMES = new Set(['redacción', 'redaccion', 'prensa', 'press', 'editorial', 'info', 'hola', 'equipo', 'comunicación', 'comunicacion', 'contacto']);
+  const rawNombre = (contact?.nombre || '').trim();
+  const rawApellidos = (contact?.apellidos || '').trim();
+  const rawMedio = (contact?.medio || '').trim();
+  const isGenericFirst = !rawNombre || GENERIC_NAMES.has(rawNombre.toLowerCase());
+  const isSurnameSameAsMedio = rawMedio && rawApellidos.toLowerCase() === rawMedio.toLowerCase();
+
+  let saludoHtml: string;
+  let nombreContacto: string;
+  const medioContacto = rawMedio || (isEn ? 'Press' : 'Medio de comunicación');
+
+  if (isGenericFirst || isSurnameSameAsMedio) {
+    if (rawMedio) {
+      nombreContacto = isEn ? `${rawMedio} team` : `equipo de ${rawMedio}`;
+      saludoHtml = isEn
+        ? `Hello <strong>${escapeHtml(rawMedio)}</strong> team,`
+        : `Hola equipo de <strong>${escapeHtml(rawMedio)}</strong>,`;
+    } else {
+      nombreContacto = isEn ? 'Editorial Team' : 'Redacción';
+      saludoHtml = isEn ? 'Hello <strong>Editorial Team</strong>,' : 'Hola <strong>Redacción</strong>,';
+    }
+  } else {
+    nombreContacto = [rawNombre, rawApellidos].filter(Boolean).join(' ').trim();
+    saludoHtml = rawMedio
+      ? (isEn
+          ? `Hello <strong>${escapeHtml(nombreContacto)}</strong> (${escapeHtml(rawMedio)}),`
+          : `Hola <strong>${escapeHtml(nombreContacto)}</strong> (${escapeHtml(rawMedio)}),`)
+      : (isEn ? `Hello <strong>${escapeHtml(nombreContacto)}</strong>,` : `Hola <strong>${escapeHtml(nombreContacto)}</strong>,`);
+  }
+
   const unsubscribeUrl = contact?.email ? buildUnsubscribeUrl(contact.email) : undefined;
 
   const vars: Record<string, string> = {
+    saludo: saludoHtml,
     nombre: escapeHtml(nombreContacto),
     medio: escapeHtml(medioContacto),
     titulo: escapeHtml(titulo),
@@ -361,15 +390,15 @@ export function renderPressCampaignEmail(params: {
   });
 
   const defaultBody = `
-<p>Hola <strong>{{nombre}}</strong> ({{medio}}),</p>
-<p>Te compartimos la nueva nota de prensa oficial de <strong>Noche Madrid Press</strong>:</p>
+<p>{{saludo}}</p>
+<p>${isEn ? 'Please find below the latest official press release from <strong>Noche Madrid Press</strong>:' : 'Desde el gabinete de prensa de <strong>Noche Madrid Press</strong> os remitimos la siguiente nota de prensa oficial:'}</p>
 <h2 style="margin:16px 0 8px 0;font-size:22px;line-height:1.25;color:#09090b;">{{titulo}}</h2>
 <p style="font-size:15px;line-height:1.6;color:#3f3f46;">{{bajada}}</p>
 {{imagen_portada}}
 {{puntos_clave}}
 <p style="margin:24px 0 8px 0;">
-  <a href="{{enlace_nota}}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:12px 24px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${isEn ? 'Read full press release →' : 'Leer nota completa en la Sala de Prensa →'}</a>
-  ${enlacePdf ? `&nbsp;&nbsp;<a href="{{enlace_pdf}}" style="display:inline-block;border:1px solid #09090b;color:#09090b;text-decoration:none;padding:11px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${isEn ? 'Download PDF ↓' : 'Descargar PDF ↓'}</a>` : ''}
+  <a href="{{enlace_nota}}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:12px 22px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin:0 8px 8px 0;">${isEn ? 'Read full press release →' : 'Leer nota completa →'}</a>
+  ${enlacePdf ? `<a href="{{enlace_pdf}}" style="display:inline-block;border:1px solid #09090b;color:#09090b;text-decoration:none;padding:11px 18px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${isEn ? 'Download official PDF ↓' : 'Descargar PDF oficial ↓'}</a>` : ''}
 </p>
 `;
 
@@ -382,13 +411,18 @@ export function renderPressCampaignEmail(params: {
   );
 
   const unsubscribeFooterHtml = unsubscribeUrl
-    ? `<br /><span style="color:#a1a1aa;">${
-        isEn
-          ? 'You receive this press release as a public media contact.'
-          : 'Recibes esta nota de prensa por figurar como contacto público de prensa.'
-      }</span> <a href="${escapeHtml(unsubscribeUrl)}" style="color:#52525b;text-decoration:underline;">${
-        isEn ? 'Unsubscribe' : 'Darme de baja'
-      }</a>`
+    ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid #e4e4e7;color:#71717a;font-size:10.5px;line-height:1.55;">
+          ${
+            isEn
+              ? 'Legal notice: You receive this press release under <strong>legitimate journalistic interest</strong> (GDPR Art. 6.1.f and applicable data protection laws), as your address appears as a public media/newsroom contact on your outlet’s website.'
+              : 'Información legal: Recibes este comunicado bajo el <strong>interés legítimo informativo y periodístico</strong> (RGPD art. 6.1.f y normativa aplicable de protección de datos), al figurar tu dirección como contacto público de prensa/redacción obtenido de la web pública del medio.'
+          }
+        </div>
+        <div style="margin-top:10px;">
+          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#09090b;text-decoration:underline;font-weight:700;">${
+            isEn ? 'Unsubscribe from future press releases' : 'Darme de baja de futuros envíos'
+          }</a>
+        </div>`
     : '';
 
   const html = `<!DOCTYPE html>
